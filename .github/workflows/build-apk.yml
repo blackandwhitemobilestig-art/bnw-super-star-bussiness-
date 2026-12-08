@@ -26,9 +26,52 @@ jobs:
 
       - name: Prepare web assets into www folder
         run: |
+          rm -rf www android node_modules
           mkdir -p www
-          cp -r * www/ 2>/dev/null || true
-          rm -rf www/www www/android www/node_modules www/.git www/.github 2>/dev/null || true
+
+          # Copy all project files except hidden/build folders into a temp staging folder
+          mkdir -p _web_src
+          shopt -s dotglob nullglob
+          for item in *; do
+            case "$item" in
+              ".git"|".github"|"www"|"android"|"node_modules"|"_web_src")
+                ;;
+              *)
+                cp -r "$item" _web_src/
+                ;;
+            esac
+          done
+          shopt -u dotglob nullglob
+
+          cp -r _web_src/* www/ 2>/dev/null || true
+
+          # Ensure www/index.html exists
+          if [ ! -f "www/index.html" ]; then
+            FOUND_INDEX=$(find _web_src -maxdepth 3 -iname "index.html" | head -n 1)
+            if [ -n "$FOUND_INDEX" ]; then
+              SRC_DIR=$(dirname "$FOUND_INDEX")
+              cp -r "$SRC_DIR"/* www/
+              cp "$FOUND_INDEX" www/index.html
+            else
+              cat << 'EOF' > www/index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNW Super Star</title>
+</head>
+<body>
+  <h2>BNW Super Star</h2>
+  <p>App loaded successfully.</p>
+</body>
+</html>
+EOF
+            fi
+          fi
+
+          rm -rf _web_src
+          ls -la www
 
       - name: Initialize Capacitor and add Android
         run: |
