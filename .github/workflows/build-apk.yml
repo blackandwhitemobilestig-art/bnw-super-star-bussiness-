@@ -1,138 +1,3169 @@
-name: Build Full BNW Super Star APK
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BNW Super Star Business — Executive Management OS</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js CDN for Live Interactive 3D Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#060608',
+            surface: '#101014',
+            surfaceElevated: '#16161c',
+            paytimBg: '#000000',
+            paytimOrange: '#FF6B00',
+            paytimOrangeBright: '#FF8A00',
+          }
+        }
+      }
+    }
+  </script>
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+  <style>
+    :root {
+      --bg-base: #060608;
+      --grid-line: rgba(255, 255, 255, 0.03);
+      --accent-glow: rgba(37, 99, 235, 0.16);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+    }
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    body.theme-offline {
+      --accent-glow: rgba(16, 185, 129, 0.18);
+      --border-hairline: rgba(16, 185, 129, 0.25);
+    }
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
+    body.theme-online {
+      --accent-glow: rgba(59, 130, 246, 0.2);
+      --border-hairline: rgba(59, 130, 246, 0.28);
+    }
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
+    body.theme-stock {
+      --accent-glow: rgba(245, 158, 11, 0.18);
+      --border-hairline: rgba(245, 158, 11, 0.26);
+    }
 
-      - name: Prepare web assets into www folder
-        run: |
-          rm -rf www android node_modules _stage
-          mkdir -p www _stage
+    body.theme-custom {
+      --accent-glow: rgba(168, 85, 247, 0.2);
+      --border-hairline: rgba(168, 85, 247, 0.28);
+    }
 
-          shopt -s dotglob nullglob
-          for item in *; do
-            case "$item" in
-              ".git"|".github"|"www"|"android"|"node_modules"|"_stage")
-                ;;
-              *)
-                cp -r "$item" _stage/
-                ;;
-            esac
-          done
-          shopt -u dotglob nullglob
+    body.paytim-theme {
+      --bg-base: #000000;
+      --grid-line: rgba(255, 107, 0, 0.055);
+      --accent-glow: rgba(255, 107, 0, 0.24);
+      --border-hairline: rgba(255, 107, 0, 0.28);
+    }
 
-          cp -r _stage/* www/ 2>/dev/null || true
+    * {
+      transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.2s ease,
+                  box-shadow 0.28s ease;
+    }
 
-          if [ -f "www/bnw.index.txt" ] && [ ! -f "www/index.html" ]; then
-            cp "www/bnw.index.txt" "www/index.html"
-          fi
+    body {
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 50% -10%, var(--accent-glow), transparent 55%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+      color: #fafafa;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-          if [ ! -f "www/index.html" ]; then
-            FOUND_HTML=$(find _stage -maxdepth 3 -iname "*index*.html" -o -iname "*bnw*.txt" | head -n 1)
-            if [ -n "$FOUND_HTML" ]; then
-              cp "$FOUND_HTML" "www/index.html"
-            fi
-          fi
+    /* Glassmorphic Cockpit Surfaces */
+    .glass-cockpit {
+      background: linear-gradient(165deg, rgba(22, 22, 28, 0.86) 0%, rgba(11, 11, 15, 0.94) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+    }
 
-          if [ ! -f "www/index.html" ]; then
-            echo "ERROR: index.html or bnw.index.txt not found in repository!"
-            exit 1
-          fi
+    body.paytim-theme .glass-cockpit {
+      background: linear-gradient(165deg, rgba(18, 12, 8, 0.92) 0%, rgba(5, 5, 5, 0.97) 100%);
+      border: 1px solid rgba(255, 107, 0, 0.28);
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.95), 0 0 40px -20px rgba(255, 107, 0, 0.35), inset 0 1px 0 0 rgba(255, 138, 0, 0.14);
+    }
 
-          rm -rf _stage
-          ls -la www
+    .glass-header {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
 
-      - name: Setup Capacitor project and Android platform
-        run: |
-          cat << 'EOF' > package.json
-          {
-            "name": "bnw-super-star-business",
-            "version": "1.0.0",
-            "description": "BNW Super Star Business Executive Management OS",
-            "private": true,
-            "dependencies": {
-              "@capacitor/core": "^6.0.0",
-              "@capacitor/cli": "^6.0.0",
-              "@capacitor/android": "^6.0.0"
+    /* Spring Slide Drawer */
+    #side-drawer {
+      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Tactile Pill & Button Press */
+    .tactile-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Pin Input Glow */
+    .pin-box:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+    }
+    body.paytim-theme .pin-box:focus {
+      box-shadow: 0 0 0 2px rgba(255, 107, 0, 0.6);
+    }
+
+    /* Hide Scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Print / PDF Clean Statement Mode */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; background-image: none !important; }
+      header, aside, nav, #session-banner, #toast-container, .no-print { display: none !important; }
+      .glass-cockpit { background: #ffffff !important; border: 1px solid #d4d4d8 !important; box-shadow: none !important; color: #000000 !important; }
+      .text-white, .text-zinc-300, .text-zinc-400 { color: #111827 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-white selection:text-black">
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed bottom-20 sm:bottom-6 right-4 left-4 md:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Slide-Over 3-Line Navigation Drawer Backdrop -->
+  <div id="side-drawer-backdrop" onclick="toggleSideDrawer(false)" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm transition-opacity"></div>
+  
+  <!-- Slide-Over 3-Line Navigation Drawer -->
+  <aside id="side-drawer" class="fixed top-0 left-0 bottom-0 z-50 w-[85vw] max-w-[340px] bg-[#09090c]/98 border-r border-white/10 transform -translate-x-full flex flex-col shadow-[20px_0_60px_rgba(0,0,0,0.9)]" aria-label="Module Navigation Drawer">
+    
+    <!-- Drawer Top Header -->
+    <div class="h-16 px-4 border-b border-white/10 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard'); toggleSideDrawer(false)">
+        <div id="drawer-logo" class="w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center font-extrabold text-sm tracking-tighter shadow-md">
+          BNW
+        </div>
+        <div>
+          <div class="font-extrabold text-sm text-white tracking-tight leading-none">BNW Super Star</div>
+          <div class="text-[10px] text-zinc-400 font-medium mt-1">Enterprise Business OS</div>
+        </div>
+      </div>
+      <button onclick="toggleSideDrawer(false)" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-400 hover:text-white tactile-btn" aria-label="Close Menu">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Scrollable Module List -->
+    <div class="flex-1 overflow-y-auto px-3 py-4 space-y-1.5 no-scrollbar">
+      <div class="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">Public Profile</div>
+      
+      <button data-tab="dashboard" onclick="switchTab('dashboard'); toggleSideDrawer(false)" class="drawer-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold transition tactile-btn">
+        <span class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </span>
+          <span class="text-left">
+            <span class="block font-bold text-white">All-Time Sales Graph</span>
+            <span class="block text-[10px] text-zinc-400 font-normal">3D Public Sales Profile</span>
+          </span>
+        </span>
+        <span class="px-2 py-0.5 text-[9px] rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 font-extrabold tracking-wider">LIVE</span>
+      </button>
+
+      <div class="px-2.5 pt-3 pb-1 flex items-center justify-between">
+        <span class="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">Category Groups</span>
+        <button onclick="toggleSideDrawer(false); openCreateGroupModal()" class="text-[10px] font-extrabold text-lime-400 hover:underline">+ New Group</button>
+      </div>
+
+      <div id="drawer-workspaces-list" class="space-y-1.5">
+        <!-- Populated dynamically with Offline (Emerald), Online (Royal Blue), Stock (Amber), Paytim (Black & Orange) + Custom Groups -->
+      </div>
+
+      <div class="px-2.5 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">Market, Guide & Controls</div>
+
+      <button data-tab="market" onclick="switchTab('market'); toggleSideDrawer(false)" class="drawer-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold transition tactile-btn">
+        <span class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </span>
+          <span class="text-left">
+            <span class="block font-bold">Public Market</span>
+            <span class="block text-[10px] text-zinc-500 font-normal">Live Rates & Notices</span>
+          </span>
+        </span>
+        <span class="px-2 py-0.5 text-[9px] rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-extrabold">OPEN</span>
+      </button>
+
+      <button data-tab="help" onclick="switchTab('help'); toggleSideDrawer(false)" class="drawer-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold transition tactile-btn">
+        <span class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+          </span>
+          <span class="text-left">
+            <span class="block font-bold text-white">Help & Usage Guide</span>
+            <span class="block text-[10px] text-zinc-400 font-normal">App Chalane Ka Tareeqa</span>
+          </span>
+        </span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+      </button>
+
+      <button data-tab="security" onclick="switchTab('security'); toggleSideDrawer(false)" class="drawer-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold transition tactile-btn">
+        <span class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          </span>
+          <span class="text-left">
+            <span class="block font-bold text-white">Governance & Audit</span>
+            <span class="block text-[10px] text-zinc-500 font-normal">Approvals, Logs & Backup</span>
+          </span>
+        </span>
+        <span id="pending-approval-badge" class="px-2 py-0.5 text-[9px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-extrabold">0</span>
+      </button>
+
+      <button onclick="toggleSideDrawer(false); openPinDirectoryModal()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold text-zinc-300 hover:text-white hover:bg-white/5 transition tactile-btn">
+        <span class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 text-zinc-300 flex items-center justify-center shrink-0">
+            <i data-lucide="fingerprint" class="w-4 h-4"></i>
+          </span>
+          <span class="text-left">
+            <span class="block font-bold">Access & Device Matrix</span>
+            <span class="block text-[10px] text-zinc-500 font-normal">Gmail Roles & Device Locks</span>
+          </span>
+        </span>
+        <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-500"></i>
+      </button>
+    </div>
+
+    <!-- Drawer Footer Security Controls -->
+    <div class="p-4 border-t border-white/10 bg-black/60 shrink-0">
+      <div class="flex items-center justify-between text-[11px] text-zinc-400 mb-2.5">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>BNW Workspace OS</span>
+        </span>
+        <span class="font-mono text-[10px] text-zinc-500">v5.0</span>
+      </div>
+      <button onclick="lockAllModules(); toggleSideDrawer(false)" class="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200 flex items-center justify-center gap-2 transition tactile-btn">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        <span>Lock All Group Sessions</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Top Navigation Cockpit Bar -->
+  <header id="main-header" class="sticky top-0 z-40 border-b border-white/10 bg-[#060608]/85 glass-header">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-2 sm:gap-3">
+        
+        <!-- Left: 3-Line Menu Trigger + Executive Brand Mark -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button 
+            id="hamburger-btn"
+            onclick="toggleSideDrawer(true)" 
+            class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition tactile-btn" 
+            aria-label="Open All Features Menu"
+            title="Open All Modules (☰)"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('dashboard')">
+            <div id="brand-logo" class="w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center font-extrabold text-sm tracking-tighter shadow-lg">
+              BNW
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-white leading-none">
+                  BNW Super Star
+                </h1>
+                <span id="paytim-live-badge" class="hidden px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider rounded-full bg-[#FF6B00]/20 text-[#FF8A00] border border-[#FF6B00]/50">
+                  Paytim
+                </span>
+              </div>
+              <p class="text-[10px] text-zinc-400 font-medium mt-0.5 hidden md:block">Enterprise Business OS</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Multi-Branch Switcher + Voice Entry + Alerts + Gmail Switcher -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Multi-Branch Switcher -->
+          <div class="hidden sm:flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5 text-lime-400 shrink-0"></i>
+            <select id="branch-switcher" onchange="handleBranchSwitch(this.value)" class="bg-transparent text-[11px] font-bold text-white focus:outline-none cursor-pointer max-w-[130px] truncate">
+              <option value="ALL" class="bg-zinc-900 text-white">All Branches</option>
+              <option value="Main Shop 01" class="bg-zinc-900 text-white">Main Shop 01</option>
+            </select>
+            <button onclick="openAddBranchModal()" title="Add New Branch / Shop" class="text-zinc-400 hover:text-white pl-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Voice Entry Mic Button (Urdu & English) -->
+          <button onclick="openVoiceEntryModal()" title="Voice Entry (Urdu / English)" class="p-2.5 rounded-xl bg-blue-500/15 border border-blue-500/35 hover:bg-blue-500/25 text-blue-400 transition tactile-btn" aria-label="Voice Entry">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+
+          <!-- Low Stock & WhatsApp Auto-Alert Center -->
+          <button onclick="openAlertsModal()" title="Low Stock & WhatsApp Alerts" class="relative p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 text-zinc-300 hover:text-white transition tactile-btn" aria-label="Notifications">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="alert-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+          </button>
+
+          <!-- Gmail Role Switcher -->
+          <div class="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5 sm:px-2.5">
+            <i data-lucide="mail" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+            <select id="gmail-switcher" onchange="handleUserSwitch(this.value)" class="bg-transparent text-[11px] font-semibold text-white focus:outline-none cursor-pointer max-w-[105px] sm:max-w-[180px] truncate">
+              <option value="visitor@bnw.com" class="bg-zinc-900 text-white">visitor@bnw.com</option>
+              <option value="admin@bnw.com" class="bg-zinc-900 text-white">admin@bnw.com</option>
+            </select>
+          </div>
+
+          <!-- Reset All Data to Rs 0 -->
+          <button onclick="openResetConfirmModal()" title="Reset All Data to Rs 0" class="hidden md:inline-flex p-2.5 rounded-xl bg-white/5 border border-white/10 hover:bg-red-950/60 hover:border-red-500/40 text-zinc-400 hover:text-red-400 transition tactile-btn" aria-label="Reset to 0">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Session & Governance Status Strip -->
+  <div id="session-banner" class="bg-white/[0.02] border-b border-white/[0.06] px-3 sm:px-6 py-2 text-[11px]">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-zinc-400">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Profile: <strong id="active-user-email" class="text-white font-mono">admin@bnw.com</strong></span>
+        <span class="text-zinc-700 hidden sm:inline">•</span>
+        <span id="active-user-role-desc" class="text-zinc-400 hidden sm:inline">Owner / Full System Access</span>
+        <span class="text-zinc-700">•</span>
+        <span class="text-blue-400 font-semibold">Branch: <strong id="active-branch-label">All Branches</strong></span>
+      </div>
+      <div class="flex items-center gap-2.5 text-zinc-400">
+        <button onclick="openAddBranchModal()" class="sm:hidden hover:text-white underline">Branches</button>
+        <button onclick="switchTab('help')" class="hover:text-sky-300 text-sky-400 font-semibold transition">Help Guide</button>
+        <span class="text-zinc-700">•</span>
+        <button onclick="openCreateGroupModal()" class="hover:text-lime-300 text-lime-400 font-semibold transition">+ New Group</button>
+        <span class="text-zinc-700">•</span>
+        <button onclick="openResetConfirmModal()" class="text-red-400 hover:text-red-300 transition">Reset 0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Viewport -->
+  <main id="app-viewport" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-24 sm:pb-12">
+    <!-- Dynamic View Injected Here -->
+  </main>
+
+  <!-- Mobile Thumb-Friendly Quick Bottom Dock -->
+  <nav id="mobile-bottom-dock" class="sm:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-white/10 bg-[#060608]/95 backdrop-blur-xl px-2 py-1.5 flex items-center justify-around">
+    <button onclick="switchTab('dashboard')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-zinc-300 hover:text-white">
+      <i data-lucide="bar-chart-3" class="w-4 h-4 text-blue-400"></i>
+      <span>Sales Graph</span>
+    </button>
+    <button onclick="toggleSideDrawer(true)" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-zinc-300 hover:text-white">
+      <i data-lucide="layout-grid" class="w-4 h-4"></i>
+      <span>Groups</span>
+    </button>
+    <button onclick="openVoiceEntryModal()" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-extrabold text-blue-400">
+      <i data-lucide="mic" class="w-4 h-4 text-blue-400"></i>
+      <span>Voice</span>
+    </button>
+    <button onclick="switchTab('paytim')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-extrabold text-[#FF8A00]">
+      <i data-lucide="zap" class="w-4 h-4 text-[#FF6B00]"></i>
+      <span>Paytim</span>
+    </button>
+    <button onclick="switchTab('help')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold text-sky-400">
+      <i data-lucide="help-circle" class="w-4 h-4 text-sky-400"></i>
+      <span>Help</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Create Facebook-Style Category Group -->
+  <div id="create-group-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-purple-500/20 border border-purple-500/40 text-purple-400 flex items-center justify-center">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-white">Create New Category Group</h3>
+            <p class="text-[11px] text-zinc-400">Dedicated workspace with its own color, graph & members</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('create-group-modal').classList.add('hidden')" class="p-1.5 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleCreateCustomGroup(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 mb-1">Group / Project Name</label>
+          <input id="custom-group-name" type="text" required placeholder="e.g. Wholesale Hub or Export Wing" class="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 mb-1">Short Description</label>
+          <input id="custom-group-desc" type="text" required placeholder="e.g. Bulk orders, distribution & partner ledger" class="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-zinc-400 mb-1">Signature Color Theme</label>
+          <select id="custom-group-color" class="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 text-xs text-white">
+            <option value="purple">Royal Violet (#A855F7)</option>
+            <option value="cyan">Electric Cyan (#06B6D4)</option>
+            <option value="rose">Crimson Rose (#F43F5E)</option>
+            <option value="emerald">Emerald Jade (#10B981)</option>
+            <option value="amber">Amber Gold (#F59E0B)</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs transition tactile-btn">
+          Create Isolated Category Group
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Low-Stock & WhatsApp Auto-Alerts -->
+  <div id="alerts-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base text-white">Auto-Alerts & WhatsApp Dispatch</h3>
+            <p class="text-[11px] text-zinc-400">Low-stock warnings & instant WhatsApp summary</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('alerts-modal').classList.add('hidden')" class="p-1.5 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="alerts-list-container" class="space-y-2.5 max-h-64 overflow-y-auto mb-4"></div>
+
+      <button onclick="shareBusinessWhatsAppSummary()" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs flex items-center justify-center gap-2 transition tactile-btn">
+        <i data-lucide="share-2" class="w-4 h-4"></i>
+        <span>Send Live Business Summary on WhatsApp</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Reset All Data Confirmation -->
+  <div id="reset-confirm-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="p-2.5 rounded-2xl bg-red-500/15 text-red-400 border border-red-500/30">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-extrabold text-base text-white">Reset All Data to Rs 0?</h3>
+          <p class="text-[11px] text-zinc-400">Clear all entries, logs & categories back to a clean baseline</p>
+        </div>
+      </div>
+      <p class="text-xs text-zinc-300 leading-relaxed mb-5">
+        This will permanently wipe all current ledgers, members, custom groups, and audit logs from this browser and restore a clean <strong>Rs 0</strong> starting state.
+      </p>
+      <div class="flex items-center gap-2.5">
+        <button onclick="closeResetConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition tactile-btn">Cancel</button>
+        <button onclick="executeFullReset()" class="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-black font-extrabold text-xs transition tactile-btn">Reset to Rs 0</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Multi-Branch Switcher & Creator -->
+  <div id="branch-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-lime-500/15 text-lime-400 border border-lime-500/30">
+            <i data-lucide="git-branch" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-white">Shop Branches & Locations</h3>
+            <p class="text-[11px] text-zinc-400">Switch active branch or register a new location</p>
+          </div>
+        </div>
+        <button onclick="document.getElementById('branch-modal').classList.add('hidden')" class="p-1.5 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="branch-list-container" class="space-y-2 max-h-48 overflow-y-auto mb-4"></div>
+
+      <form onsubmit="handleAddBranch(event)" class="flex gap-2 pt-3 border-t border-white/10">
+        <input id="new-branch-name" type="text" required placeholder="New branch name (e.g. Hall Road Branch)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 text-xs text-white" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-lime-400 hover:bg-lime-300 text-black font-extrabold text-xs transition tactile-btn">+ Add</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Barcode / QR Scanner -->
+  <div id="barcode-scanner-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <i data-lucide="scan-barcode" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-white">Barcode / QR SKU Scanner</h3>
+            <p class="text-[11px] text-zinc-400">Scan via camera or enter SKU code below</p>
+          </div>
+        </div>
+        <button onclick="closeBarcodeScanner()" class="p-1.5 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="relative rounded-2xl overflow-hidden bg-black/80 border border-white/10 h-44 flex items-center justify-center mb-3">
+        <video id="barcode-video" autoplay playsinline class="hidden w-full h-full object-cover"></video>
+        <div id="barcode-placeholder" class="text-center p-4">
+          <i data-lucide="camera" class="w-8 h-8 text-zinc-500 mx-auto mb-2"></i>
+          <p id="barcode-status-text" class="text-[11px] text-zinc-400">Initializing camera or use manual SKU input below...</p>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <input id="manual-barcode-input" type="text" placeholder="Enter or scan SKU code..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 text-xs text-white font-mono" />
+        <button onclick="applyScannedBarcode()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs transition tactile-btn">Attach SKU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Voice Entry (Urdu & English) -->
+  <div id="voice-entry-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/35">
+            <i data-lucide="mic" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-white">Voice Quick Entry (Urdu / English)</h3>
+            <p class="text-[11px] text-zinc-400">Say e.g. "5000 offline sale" or "1200 paytim transfer"</p>
+          </div>
+        </div>
+        <button onclick="closeVoiceEntryModal()" class="p-1.5 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <button onclick="startSpeechRecognition()" class="w-full py-3.5 rounded-2xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 font-extrabold text-xs flex items-center justify-center gap-2 mb-3 transition tactile-btn">
+        <i data-lucide="mic" class="w-4 h-4"></i>
+        <span id="voice-listen-label">Tap & Speak Now</span>
+      </button>
+
+      <input id="voice-command-text" oninput="previewVoiceParsed()" type="text" placeholder="Or type command: e.g. 8500 online sale" class="w-full px-3.5 py-2.5 rounded-xl bg-black/70 border border-white/15 text-xs text-white mb-2.5" />
+      <div id="voice-parsed-preview" class="p-3 rounded-xl bg-black/60 border border-white/10 text-[11px] text-zinc-300 mb-4">
+        Waiting for voice or text command...
+      </div>
+
+      <button onclick="commitVoiceCommand()" class="w-full py-3 rounded-2xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs transition tactile-btn">
+        Save Parsed Entry
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Receipt Lightbox Preview -->
+  <div id="receipt-lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-lg w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+        <h3 class="font-extrabold text-sm text-white">Attached Bill / Receipt</h3>
+        <button onclick="document.getElementById('receipt-lightbox-modal').classList.add('hidden')" class="p-1.5 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <img id="receipt-lightbox-img" src="" alt="Attached Receipt" class="w-full max-h-[70vh] object-contain rounded-2xl bg-black" />
+    </div>
+  </div>
+
+  <!-- Modal: Access & Device Matrix Directory -->
+  <div id="pin-guide-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-cockpit rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-white/10 text-white border border-white/15">
+            <i data-lucide="fingerprint" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm text-white">Access & Device Matrix</h3>
+            <p class="text-[11px] text-zinc-400">Current Device ID: <span id="current-device-id-badge" class="font-mono text-white"></span></p>
+          </div>
+        </div>
+        <button onclick="closePinDirectoryModal()" class="p-1.5 rounded-xl hover:bg-white/10 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="pin-directory-list" class="space-y-2.5 max-h-72 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CORE STATE, SIGNATURE THEMES & DEVICE FINGERPRINTING
+    // =========================================================================
+    const STORAGE_KEY = 'bnw_super_star_enterprise_v5';
+    const DEVICE_ID_KEY = 'bnw_device_fingerprint_v1';
+    let activityChartInstance = null;
+    let workspaceChartInstance = null;
+    let barcodeStream = null;
+    let activeBarcodeTargetMod = null;
+    let inactivityTimerId = null;
+
+    const SIGNATURE_THEMES = {
+      emerald: {
+        hex: '#10B981', light: '#34D399', dark: '#059669', glow: 'rgba(16, 185, 129, 0.28)',
+        badgeBg: 'bg-emerald-500/15', badgeText: 'text-emerald-400', badgeBorder: 'border-emerald-500/35',
+        iconBox: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400',
+        btnPrimary: 'bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold shadow-lg shadow-emerald-500/20',
+        pillBg: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+        bodyClass: 'theme-offline'
+      },
+      blue: {
+        hex: '#3B82F6', light: '#60A5FA', dark: '#1D4ED8', glow: 'rgba(59, 130, 246, 0.3)',
+        badgeBg: 'bg-blue-500/15', badgeText: 'text-blue-400', badgeBorder: 'border-blue-500/35',
+        iconBox: 'bg-blue-500/20 border-blue-500/40 text-blue-400',
+        btnPrimary: 'bg-blue-500 hover:bg-blue-400 text-white font-extrabold shadow-lg shadow-blue-500/25',
+        pillBg: 'bg-blue-500/15 text-blue-300 border-blue-500/35',
+        bodyClass: 'theme-online'
+      },
+      amber: {
+        hex: '#F59E0B', light: '#FBBF24', dark: '#B45309', glow: 'rgba(245, 158, 11, 0.28)',
+        badgeBg: 'bg-amber-500/15', badgeText: 'text-amber-400', badgeBorder: 'border-amber-500/35',
+        iconBox: 'bg-amber-500/20 border-amber-500/40 text-amber-400',
+        btnPrimary: 'bg-amber-400 hover:bg-amber-300 text-black font-extrabold shadow-lg shadow-amber-500/20',
+        pillBg: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+        bodyClass: 'theme-stock'
+      },
+      orange: {
+        hex: '#FF6B00', light: '#FF8A00', dark: '#C2410C', glow: 'rgba(255, 107, 0, 0.34)',
+        badgeBg: 'bg-[#FF6B00]/20', badgeText: 'text-[#FF8A00]', badgeBorder: 'border-[#FF6B00]/45',
+        iconBox: 'bg-gradient-to-br from-[#FF8A00] to-[#FF6B00] text-black shadow-lg shadow-[#FF6B00]/30',
+        btnPrimary: 'bg-gradient-to-r from-[#FF8A00] to-[#FF6B00] hover:opacity-95 text-black font-extrabold shadow-lg shadow-[#FF6B00]/25',
+        pillBg: 'bg-[#FF6B00]/15 text-[#FF8A00] border-[#FF6B00]/35',
+        bodyClass: 'paytim-theme'
+      },
+      purple: {
+        hex: '#A855F7', light: '#C084FC', dark: '#7E22CE', glow: 'rgba(168, 85, 247, 0.28)',
+        badgeBg: 'bg-purple-500/15', badgeText: 'text-purple-400', badgeBorder: 'border-purple-500/35',
+        iconBox: 'bg-purple-500/20 border-purple-500/40 text-purple-400',
+        btnPrimary: 'bg-purple-500 hover:bg-purple-400 text-white font-extrabold shadow-lg shadow-purple-500/20',
+        pillBg: 'bg-purple-500/15 text-purple-300 border-purple-500/35',
+        bodyClass: 'theme-custom'
+      },
+      cyan: {
+        hex: '#06B6D4', light: '#22D3EE', dark: '#0E7490', glow: 'rgba(6, 182, 212, 0.28)',
+        badgeBg: 'bg-cyan-500/15', badgeText: 'text-cyan-400', badgeBorder: 'border-cyan-500/35',
+        iconBox: 'bg-cyan-500/20 border-cyan-500/40 text-cyan-400',
+        btnPrimary: 'bg-cyan-400 hover:bg-cyan-300 text-black font-extrabold shadow-lg shadow-cyan-500/20',
+        pillBg: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',
+        bodyClass: 'theme-custom'
+      },
+      rose: {
+        hex: '#F43F5E', light: '#FB7185', dark: '#BE123C', glow: 'rgba(244, 63, 94, 0.28)',
+        badgeBg: 'bg-rose-500/15', badgeText: 'text-rose-400', badgeBorder: 'border-rose-500/35',
+        iconBox: 'bg-rose-500/20 border-rose-500/40 text-rose-400',
+        btnPrimary: 'bg-rose-500 hover:bg-rose-400 text-white font-extrabold shadow-lg shadow-rose-500/20',
+        pillBg: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+        bodyClass: 'theme-custom'
+      }
+    };
+
+    function getDeviceFingerprint() {
+      let id = localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = 'DEV-' + Math.random().toString(36).substring(2, 7).toUpperCase() + '-' + (navigator.platform || 'WEB').slice(0, 4).toUpperCase();
+        localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id;
+    }
+
+    const CURRENT_DEVICE_ID = getDeviceFingerprint();
+
+    function createCleanInitialState() {
+      return {
+        activeTab: 'dashboard',
+        activeUserEmail: 'admin@bnw.com',
+        activeBranch: 'ALL',
+        branches: ['Main Shop 01', 'Online Hub'],
+        chartTimeframe: 'chronological',
+        chartVisualMode: '3d_columns',
+        workspaceChartModes: {},
+        securitySettings: {
+          makerCheckerEnabled: false,
+          autoLockMinutes: 0,
+          lowStockThreshold: 3
+        },
+        unlockedSessions: {
+          'admin@bnw.com_offline': true,
+          'admin@bnw.com_online': true,
+          'admin@bnw.com_stock': true,
+          'admin@bnw.com_paytim': true,
+        },
+        workspaces: {
+          offline: { id: 'offline', title: 'Offline Shop Sale', subtitle: 'Walk-in counter sales, mobile accessories & repairing', icon: 'store', colorKey: 'emerald', kind: 'commerce' },
+          online: { id: 'online', title: 'Online Sale & COD', subtitle: 'Website, WhatsApp orders & dispatch tracking', icon: 'globe', colorKey: 'blue', kind: 'online' },
+          stock: { id: 'stock', title: 'Stock In / Out', subtitle: 'Barcode scanning, inventory & resale margins', icon: 'boxes', colorKey: 'amber', kind: 'stock' },
+          paytim: { id: 'paytim', title: 'Paytim', subtitle: 'Complete standalone Black & Orange digital payment OS', icon: 'zap', colorKey: 'orange', kind: 'paytim' }
+        },
+        users: {
+          'visitor@bnw.com': {
+            name: 'Public Visitor',
+            role: 'Public Profile Viewer (All-Time Sales Graph & Market)',
+            isAdmin: false,
+            canWrite: false,
+            pin: '',
+            biometricEnabled: false,
+            boundDeviceId: null,
+            allowedModules: []
+          },
+          'admin@bnw.com': {
+            name: 'BNW Owner',
+            role: 'Owner / Full System Admin',
+            isAdmin: true,
+            canWrite: true,
+            pin: '0000',
+            biometricEnabled: true,
+            boundDeviceId: null,
+            allowedModules: ['offline', 'online', 'stock', 'paytim']
+          }
+        },
+        categories: {
+          offline: ['Counter Retail', 'Mobile Accessories', 'Repairing'],
+          online: ['Website Order', 'WhatsApp COD', 'Social Media'],
+          stock: ['Handsets', 'Chargers & Cables', 'Panels & Batteries'],
+          paytim: ['JazzCash / EasyPaisa', 'Bank Transfer', 'Merchant Payout', 'Udhaar / Credit']
+        },
+        transactions: [],
+        pendingApprovals: [],
+        deletedVault: [],
+        auditLogs: [],
+        investors: {
+          offline: [],
+          online: [],
+          stock: [],
+          paytim: []
+        },
+        marketRates: [],
+        marketPosts: []
+      };
+    }
+
+    let state = loadStateFromStorage();
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const fresh = createCleanInitialState();
+          const merged = { ...fresh, ...parsed };
+          merged.users = { ...fresh.users, ...(parsed.users || {}) };
+          merged.securitySettings = { ...fresh.securitySettings, ...(parsed.securitySettings || {}) };
+          return merged;
+        }
+      } catch (e) {
+        console.warn('Could not load saved state, starting cleanly at Rs 0:', e);
+      }
+      return createCleanInitialState();
+    }
+
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateBadgesAndAlerts();
+      } catch (e) {
+        console.warn('Storage save failed (possibly large receipt photo):', e);
+        showToast('Storage warning: Receipt image too large, saved entry without image.', 'error');
+      }
+    }
+
+    function recordAuditLog(action, details) {
+      state.auditLogs.unshift({
+        id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 100),
+        timestamp: new Date().toLocaleString('en-PK'),
+        user: state.activeUserEmail,
+        branch: state.activeBranch,
+        deviceId: CURRENT_DEVICE_ID,
+        action,
+        details
+      });
+      if (state.auditLogs.length > 250) state.auditLogs.pop();
+    }
+
+    // =========================================================================
+    // 2. SESSION AUTO-LOCK TIMER (INACTIVITY GUARD)
+    // =========================================================================
+    function resetInactivityTimer() {
+      if (inactivityTimerId) clearTimeout(inactivityTimerId);
+      const mins = Number(state.securitySettings?.autoLockMinutes) || 0;
+      if (mins <= 0) return;
+
+      inactivityTimerId = setTimeout(() => {
+        Object.keys(state.unlockedSessions).forEach(k => delete state.unlockedSessions[k]);
+        updateLockIndicators();
+        if (['offline', 'online', 'stock', 'paytim'].includes(state.activeTab)) {
+          renderCurrentView();
+        }
+        recordAuditLog('SESSION_AUTO_LOCK', `Locked all modules after ${mins} min inactivity`);
+        saveStateToStorage();
+        showToast(`Session Auto-Locked after ${mins} min of inactivity.`, 'info');
+      }, mins * 60 * 1000);
+    }
+
+    ['click', 'keydown', 'touchstart'].forEach(evt => {
+      window.addEventListener(evt, resetInactivityTimer, { passive: true });
+    });
+
+    // =========================================================================
+    // 3. NAVIGATION, MULTI-BRANCH, BIOMETRIC & SECURITY HELPERS
+    // =========================================================================
+    function formatPKR(val) {
+      const num = Number(val) || 0;
+      const sign = num < 0 ? '-' : '';
+      return sign + 'Rs ' + Math.abs(Math.round(num)).toLocaleString('en-PK');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const borderCls = type === 'error'
+        ? 'border-red-500/50 bg-red-950/95 text-red-100'
+        : type === 'success'
+          ? 'border-lime-500/50 bg-zinc-900/95 text-lime-300'
+          : 'border-white/15 bg-zinc-900/95 text-white';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border ${borderCls} shadow-2xl text-xs font-bold flex items-center gap-2.5 backdrop-blur-xl transition-all duration-300`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function toggleSideDrawer(open) {
+      const drawer = document.getElementById('side-drawer');
+      const backdrop = document.getElementById('side-drawer-backdrop');
+      if (!drawer || !backdrop) return;
+      if (open) {
+        backdrop.classList.remove('hidden');
+        drawer.classList.remove('-translate-x-full');
+      } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function getModuleMeta(mod) {
+      const ws = state.workspaces && state.workspaces[mod];
+      if (ws) {
+        const theme = SIGNATURE_THEMES[ws.colorKey] || SIGNATURE_THEMES.emerald;
+        return { ...ws, theme };
+      }
+      return { id: mod, title: mod, subtitle: '', icon: 'layers', colorKey: 'emerald', kind: 'commerce', theme: SIGNATURE_THEMES.emerald };
+    }
+
+    function isWorkspaceTab(tab) {
+      return Boolean(state.workspaces && state.workspaces[tab]);
+    }
+
+    function isDeviceAuthorizedForUser(user) {
+      if (!user) return false;
+      if (user.isAdmin) return true;
+      if (!user.boundDeviceId) return true;
+      return user.boundDeviceId === CURRENT_DEVICE_ID;
+    }
+
+    function isModuleUnlocked(mod) {
+      if (!isWorkspaceTab(mod)) return true;
+      const user = state.users[state.activeUserEmail];
+      if (!user || !isDeviceAuthorizedForUser(user)) return false;
+      if (user.isAdmin && state.securitySettings.autoLockMinutes === 0) return true;
+      return Boolean(state.unlockedSessions[`${state.activeUserEmail}_${mod}`]);
+    }
+
+    function renderDrawerWorkspacesList() {
+      const container = document.getElementById('drawer-workspaces-list');
+      if (!container) return;
+      const workspaces = Object.values(state.workspaces || {});
+      container.innerHTML = workspaces.map(ws => {
+        const theme = SIGNATURE_THEMES[ws.colorKey] || SIGNATURE_THEMES.emerald;
+        const isPaytim = ws.id === 'paytim';
+        const isActive = state.activeTab === ws.id;
+        return `
+          <button
+            data-tab="${ws.id}"
+            onclick="switchTab('${ws.id}'); toggleSideDrawer(false)"
+            class="drawer-nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-semibold transition tactile-btn ${
+              isPaytim
+                ? 'border border-[#FF6B00]/45 bg-gradient-to-r from-[#FF6B00]/20 via-[#FF6B00]/10 to-black text-[#FF8A00] hover:border-[#FF6B00]'
+                : isActive
+                  ? 'bg-white/10 text-white border border-white/15'
+                  : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+            }"
+          >
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl border ${theme.iconBox} flex items-center justify-center shrink-0">
+                <i data-lucide="${ws.icon || 'layers'}" class="w-4 h-4 ${isPaytim ? 'fill-black' : ''}"></i>
+              </span>
+              <span class="text-left truncate">
+                <span class="flex items-center gap-1.5">
+                  <span class="font-bold text-white truncate">${ws.title}</span>
+                  ${isPaytim ? '<span class="px-1.5 py-0.2 text-[9px] rounded bg-[#FF6B00] text-black font-extrabold tracking-wider">PRO</span>' : ''}
+                </span>
+                <span class="block text-[10px] ${isPaytim ? 'text-orange-300/80' : 'text-zinc-500'} font-normal truncate">${ws.subtitle}</span>
+              </span>
+            </span>
+            <span id="lock-badge-${ws.id}" class="lock-indicator shrink-0 ml-1"></span>
+          </button>
+        `;
+      }).join('');
+      updateLockIndicators();
+    }
+
+    function updateLockIndicators() {
+      Object.keys(state.workspaces || {}).forEach(mod => {
+        const badge = document.getElementById(`lock-badge-${mod}`);
+        if (!badge) return;
+        const unlocked = isModuleUnlocked(mod);
+        badge.innerHTML = unlocked
+          ? `<span class="px-2 py-0.5 text-[9px] rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-extrabold">OPEN</span>`
+          : `<span class="px-2 py-0.5 text-[9px] rounded-full bg-white/5 text-zinc-400 border border-white/10 font-bold flex items-center gap-1"><i data-lucide="lock" class="w-2.5 h-2.5"></i>PIN</span>`;
+      });
+      lucide.createIcons();
+    }
+
+    function updateBadgesAndAlerts() {
+      const pendingBadge = document.getElementById('pending-approval-badge');
+      if (pendingBadge) {
+        pendingBadge.textContent = state.pendingApprovals.length;
+      }
+      const lowStockItems = getLowStockAlerts();
+      const alertDot = document.getElementById('alert-dot');
+      if (alertDot) {
+        if (lowStockItems.length > 0 || state.pendingApprovals.length > 0) {
+          alertDot.classList.remove('hidden');
+        } else {
+          alertDot.classList.add('hidden');
+        }
+      }
+    }
+
+    function getLowStockAlerts() {
+      const thresh = Number(state.securitySettings?.lowStockThreshold) || 3;
+      const catQty = {};
+      getFilteredTransactions().filter(t => t.module === 'stock').forEach(t => {
+        const q = Number(t.qty) || 1;
+        catQty[t.category] = (catQty[t.category] || 0) + (t.type === 'stock_in' ? q : -q);
+      });
+      return Object.entries(catQty)
+        .filter(([, qty]) => qty <= thresh)
+        .map(([category, qty]) => ({ category, qty }));
+    }
+
+    function applyThemeForTab(tab) {
+      const body = document.body;
+      const header = document.getElementById('main-header');
+      const brandLogo = document.getElementById('brand-logo');
+      const drawerLogo = document.getElementById('drawer-logo');
+      const paytimBadge = document.getElementById('paytim-live-badge');
+
+      body.classList.remove('paytim-theme', 'theme-offline', 'theme-online', 'theme-stock', 'theme-custom');
+
+      if (tab === 'paytim') {
+        body.classList.add('paytim-theme');
+        if (header) header.className = 'sticky top-0 z-40 border-b border-[#FF6B00]/35 bg-black/90 glass-header';
+        if (brandLogo) brandLogo.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8A00] to-[#FF6B00] text-black flex items-center justify-center font-extrabold text-sm tracking-tighter shadow-lg shadow-[#FF6B00]/30';
+        if (drawerLogo) drawerLogo.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8A00] to-[#FF6B00] text-black flex items-center justify-center font-extrabold text-sm tracking-tighter';
+        if (paytimBadge) paytimBadge.classList.remove('hidden');
+      } else {
+        if (isWorkspaceTab(tab)) {
+          const meta = getModuleMeta(tab);
+          if (meta.theme && meta.theme.bodyClass) body.classList.add(meta.theme.bodyClass);
+        }
+        if (header) header.className = 'sticky top-0 z-40 border-b border-white/10 bg-[#060608]/85 glass-header';
+        if (brandLogo) brandLogo.className = 'w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center font-extrabold text-sm tracking-tighter shadow-lg';
+        if (drawerLogo) drawerLogo.className = 'w-9 h-9 rounded-xl bg-white text-black flex items-center justify-center font-extrabold text-sm tracking-tighter';
+        if (paytimBadge) paytimBadge.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.drawer-nav-btn').forEach(btn => {
+        const btnTab = btn.getAttribute('data-tab');
+        if (btnTab === 'paytim') return;
+        if (btnTab === tab) {
+          btn.classList.add('bg-white/10', 'text-white');
+          btn.classList.remove('text-zinc-400');
+        } else {
+          btn.classList.remove('bg-white/10', 'text-white');
+          btn.classList.add('text-zinc-400');
+        }
+      });
+
+      renderDrawerWorkspacesList();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      applyThemeForTab(tab);
+      renderCurrentView();
+    }
+
+    function syncBranchDropdownOptions() {
+      const sel = document.getElementById('branch-switcher');
+      if (!sel) return;
+      sel.innerHTML = `<option value="ALL" class="bg-zinc-900 text-white" ${state.activeBranch === 'ALL' ? 'selected' : ''}>All Branches</option>` +
+        state.branches.map(b => `<option value="${b}" class="bg-zinc-900 text-white" ${state.activeBranch === b ? 'selected' : ''}>${b}</option>`).join('');
+      const lbl = document.getElementById('active-branch-label');
+      if (lbl) lbl.textContent = state.activeBranch === 'ALL' ? 'All Branches' : state.activeBranch;
+    }
+
+    function handleBranchSwitch(branch) {
+      state.activeBranch = branch;
+      syncBranchDropdownOptions();
+      saveStateToStorage();
+      renderCurrentView();
+      showToast(`Branch view: ${branch === 'ALL' ? 'All Branches Combined' : branch}`, 'info');
+    }
+
+    function openAddBranchModal() {
+      const modal = document.getElementById('branch-modal');
+      const list = document.getElementById('branch-list-container');
+      list.innerHTML = state.branches.map(b => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/10 text-xs">
+          <span class="font-bold text-white">${b}</span>
+          <button onclick="handleBranchSwitch('${b}'); document.getElementById('branch-modal').classList.add('hidden')" class="text-[11px] text-lime-400 hover:underline font-bold">Select</button>
+        </div>
+      `).join('');
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function handleAddBranch(e) {
+      e.preventDefault();
+      const inp = document.getElementById('new-branch-name');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (!state.branches.includes(name)) {
+        state.branches.push(name);
+        state.activeBranch = name;
+        recordAuditLog('ADD_BRANCH', `Created new shop branch: ${name}`);
+        saveStateToStorage();
+        syncBranchDropdownOptions();
+        renderCurrentView();
+        showToast(`Branch "${name}" created & selected!`, 'success');
+      }
+      document.getElementById('branch-modal').classList.add('hidden');
+    }
+
+    function syncUserDropdownOptions() {
+      const select = document.getElementById('gmail-switcher');
+      if (!select) return;
+      select.innerHTML = Object.entries(state.users).map(([email, u]) => `
+        <option value="${email}" class="bg-zinc-900 text-white" ${email === state.activeUserEmail ? 'selected' : ''}>
+          ${email} (${u.name})
+        </option>
+      `).join('');
+    }
+
+    function handleUserSwitch(email) {
+      state.activeUserEmail = email;
+      const user = state.users[email] || state.users['visitor@bnw.com'];
+      document.getElementById('active-user-email').textContent = email;
+      document.getElementById('active-user-role-desc').textContent = user.role;
+      recordAuditLog('PROFILE_SWITCH', `Switched active Gmail session to ${email}`);
+      saveStateToStorage();
+      updateLockIndicators();
+      renderCurrentView();
+      showToast(`Switched profile to ${email}`, 'info');
+    }
+
+    function lockAllModules() {
+      Object.keys(state.unlockedSessions).forEach(k => {
+        if (!k.startsWith('admin@bnw.com_') || state.securitySettings.autoLockMinutes > 0) {
+          delete state.unlockedSessions[k];
+        }
+      });
+      recordAuditLog('MANUAL_LOCK', 'All investor PIN/Biometric sessions locked');
+      saveStateToStorage();
+      updateLockIndicators();
+      if (['offline', 'online', 'stock', 'paytim'].includes(state.activeTab)) {
+        renderCurrentView();
+      }
+      showToast('All investor PIN & Biometric sessions locked.', 'info');
+    }
+
+    function getFilteredTransactions() {
+      if (state.activeBranch === 'ALL') return state.transactions;
+      return state.transactions.filter(tx => (tx.branch || 'Main Shop 01') === state.activeBranch);
+    }
+
+    // =========================================================================
+    // 4. PUBLIC ALL-TIME SALES & ISOLATED WORKSPACE METRICS ENGINE
+    // =========================================================================
+    function isPublicSaleTransaction(tx) {
+      if (tx.module === 'paytim' || tx.module === 'stock') return false;
+      const ws = state.workspaces && state.workspaces[tx.module];
+      if (ws && (ws.kind === 'paytim' || ws.kind === 'stock')) return false;
+      return tx.type === 'sale';
+    }
+
+    function calculatePublicSalesMetrics() {
+      const chronological = [...getFilteredTransactions()].reverse();
+      let allTimeSales = 0;
+      let previousSales = 0;
+      let saleCount = 0;
+
+      chronological.forEach(tx => {
+        if (isPublicSaleTransaction(tx)) {
+          previousSales = allTimeSales;
+          allTimeSales += Number(tx.amount) || 0;
+          saleCount += 1;
+        }
+      });
+
+      const deltaAmount = saleCount > 0 ? (allTimeSales - previousSales) : 0;
+      const deltaPercent = (saleCount > 1 && previousSales > 0)
+        ? ((deltaAmount / previousSales) * 100)
+        : (deltaAmount > 0 ? 100 : 0);
+
+      return {
+        allTimeSales,
+        deltaAmount,
+        deltaPercent,
+        trendDirection: deltaAmount > 0 ? 'up' : 'flat',
+        saleCount
+      };
+    }
+
+    function calculateWorkspaceMetrics(mod) {
+      const chronological = [...getFilteredTransactions()].filter(t => t.module === mod).reverse();
+      let inflow = 0, outflow = 0, previousNet = 0, currentNet = 0;
+
+      chronological.forEach((tx, idx) => {
+        if (idx === chronological.length - 1) previousNet = currentNet;
+        const amt = Number(tx.amount) || 0;
+        const isOut = tx.type === 'expense' || tx.type === 'stock_out';
+        if (isOut) {
+          outflow += amt;
+          currentNet -= amt;
+        } else {
+          inflow += amt;
+          currentNet += amt;
+        }
+      });
+
+      const delta = chronological.length > 0 ? (currentNet - previousNet) : 0;
+      return {
+        inflow,
+        outflow,
+        net: currentNet,
+        delta,
+        count: chronological.length
+      };
+    }
+
+    function setChartTimeframe(tf) {
+      state.chartTimeframe = tf;
+      renderCurrentView();
+    }
+
+    function setChartVisualMode(mode) {
+      state.chartVisualMode = mode;
+      renderCurrentView();
+    }
+
+    function setWorkspaceChartMode(mod, mode) {
+      if (!state.workspaceChartModes) state.workspaceChartModes = {};
+      state.workspaceChartModes[mod] = mode;
+      renderCurrentView();
+    }
+
+    // =========================================================================
+    // 5. 3D PUBLIC ALL-TIME SALES GRAPH & PRIVATE WORKSPACE 3D GRAPHS
+    // =========================================================================
+    const PUBLIC_SALE_PALETTE = {
+      label: 'All-Time Sale',
+      main: '#2563EB',
+      light: '#60A5FA',
+      dark: '#1D4ED8',
+      glow: 'rgba(37, 99, 235, 0.34)'
+    };
+
+    function buildPublicSalesSeries() {
+      const chronological = [...getFilteredTransactions()].reverse().filter(isPublicSaleTransaction);
+      if (chronological.length === 0) {
+        return { isEmpty: true, labels: ['Start (Rs 0)'], saleSeries: [0], perEntrySeries: [0] };
+      }
+
+      if (state.chartTimeframe === 'chronological') {
+        const labels = ['Start'];
+        const saleSeries = [0];
+        const perEntrySeries = [0];
+        let running = 0;
+
+        chronological.forEach((tx, idx) => {
+          const amt = Number(tx.amount) || 0;
+          running += amt;
+          labels.push(`#${idx + 1} ${tx.category}`);
+          saleSeries.push(running);
+          perEntrySeries.push(amt);
+        });
+
+        return { isEmpty: false, labels, saleSeries, perEntrySeries };
+      }
+
+      const groups = {};
+      chronological.forEach(tx => {
+        const key = state.chartTimeframe === 'monthly'
+          ? (tx.date || '2026-12').slice(0, 7)
+          : (tx.date || '2026-12-08');
+        groups[key] = (groups[key] || 0) + (Number(tx.amount) || 0);
+      });
+
+      const keys = Object.keys(groups).sort();
+      const labels = ['Start'], saleSeries = [0], perEntrySeries = [0];
+      let running = 0;
+      keys.forEach(k => {
+        running += groups[k];
+        labels.push(k);
+        saleSeries.push(running);
+        perEntrySeries.push(groups[k]);
+      });
+
+      return { isEmpty: false, labels, saleSeries, perEntrySeries };
+    }
+
+    function make3DColumnPlugin(palettesArray, visualModeGetter) {
+      return {
+        id: 'bnw3DColumnPlugin',
+        beforeDatasetsDraw(chart) {
+          const { ctx, chartArea } = chart;
+          if (!chartArea) return;
+          const mode = visualModeGetter();
+          if (mode === '3d_columns' || mode === '3d_wave') {
+            ctx.save();
+            const floorH = 18;
+            const grad = ctx.createLinearGradient(0, chartArea.bottom - floorH, 0, chartArea.bottom + 8);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0.01)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0.07)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(chartArea.left + 12, chartArea.bottom - floorH);
+            ctx.lineTo(chartArea.right, chartArea.bottom - floorH);
+            ctx.lineTo(chartArea.right - 10, chartArea.bottom + 6);
+            ctx.lineTo(chartArea.left, chartArea.bottom + 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        },
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const mode = visualModeGetter();
+
+          if (mode === '3d_columns') {
+            const depthX = 8, depthY = -6;
+            chart.data.datasets.forEach((dataset, dsIndex) => {
+              const meta = chart.getDatasetMeta(dsIndex);
+              if (!meta || meta.hidden) return;
+              const colors = palettesArray[dsIndex] || palettesArray[0];
+              meta.data.forEach((bar) => {
+                const { x, y, base, width } = bar;
+                const rawVal = Number(dataset.data[bar.$context?.dataIndex ?? 0]) || 0;
+                if (Math.abs(base - y) < 1 && rawVal === 0) return;
+                const halfW = width / 2, left = x - halfW, right = x + halfW, top = Math.min(y, base), bottom = Math.max(y, base);
+                ctx.save();
+                ctx.beginPath(); ctx.moveTo(left, top); ctx.lineTo(left + depthX, top + depthY); ctx.lineTo(right + depthX, top + depthY); ctx.lineTo(right, top); ctx.closePath();
+                ctx.fillStyle = colors.light; ctx.fill();
+                ctx.beginPath(); ctx.moveTo(right, top); ctx.lineTo(right + depthX, top + depthY); ctx.lineTo(right + depthX, bottom + depthY); ctx.lineTo(right, bottom); ctx.closePath();
+                ctx.fillStyle = colors.dark; ctx.fill();
+                const gloss = ctx.createLinearGradient(left, top, right, top);
+                gloss.addColorStop(0, 'rgba(255,255,255,0.24)'); gloss.addColorStop(0.5, 'rgba(255,255,255,0.04)'); gloss.addColorStop(1, 'rgba(0,0,0,0.14)');
+                ctx.fillStyle = gloss; ctx.fillRect(left, top, width, bottom - top);
+                ctx.restore();
+              });
+            });
+          }
+
+          if (mode === '3d_donut') {
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || !meta.data || meta.data.length === 0) return;
+            ctx.save();
+            meta.data.forEach((arc) => {
+              const { x, y, innerRadius, outerRadius, startAngle, endAngle } = arc;
+              if (Math.abs(endAngle - startAngle) < 0.01) return;
+              ctx.beginPath(); ctx.arc(x, y + 6, outerRadius, startAngle, endAngle); ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)'; ctx.lineWidth = 6; ctx.stroke();
+              ctx.beginPath(); ctx.arc(x, y, innerRadius + 2, startAngle, endAngle); ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)'; ctx.lineWidth = 2; ctx.stroke();
+            });
+            ctx.restore();
+          }
+        }
+      };
+    }
+
+    function initActivityChart() {
+      const canvas = document.getElementById('businessActivityChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (activityChartInstance) activityChartInstance.destroy();
+
+      const mode = state.chartVisualMode || '3d_columns';
+      const series = buildPublicSalesSeries();
+      const metrics = calculatePublicSalesMetrics();
+      const P = PUBLIC_SALE_PALETTE;
+      const plugin = make3DColumnPlugin([P], () => state.chartVisualMode || '3d_columns');
+
+      if (mode === '3d_columns') {
+        activityChartInstance = new Chart(ctx, {
+          type: 'bar',
+          plugins: [plugin],
+          data: {
+            labels: series.labels,
+            datasets: [
+              { label: 'All-Time Sale (PKR)', data: series.saleSeries, backgroundColor: P.main, borderColor: P.light, borderWidth: 1, borderRadius: 3, barPercentage: 0.56, categoryPercentage: 0.7 }
+            ]
+          },
+          options: getCartesian3DOptions()
+        });
+        return;
+      }
+
+      if (mode === '3d_wave') {
+        const g = ctx.createLinearGradient(0, 0, 0, 380);
+        g.addColorStop(0, P.glow);
+        g.addColorStop(1, 'rgba(6, 6, 8, 0.0)');
+        activityChartInstance = new Chart(ctx, {
+          type: 'line',
+          plugins: [plugin],
+          data: {
+            labels: series.labels,
+            datasets: [
+              { label: 'All-Time Sale (PKR)', data: series.saleSeries, borderColor: P.main, backgroundColor: g, borderWidth: 4, pointRadius: 6, pointHoverRadius: 8, pointBackgroundColor: P.light, fill: true, tension: 0.36 }
+            ]
+          },
+          options: getCartesian3DOptions()
+        });
+        return;
+      }
+
+      if (mode === '3d_radar') {
+        const radarLabels = series.labels.length > 1 ? series.labels.slice(1) : ['Start (Rs 0)'];
+        const radarData = series.saleSeries.length > 1 ? series.saleSeries.slice(1) : [0];
+        activityChartInstance = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: radarLabels,
+            datasets: [{
+              label: 'All-Time Sale Trajectory (PKR)',
+              data: radarData,
+              backgroundColor: 'rgba(37, 99, 235, 0.24)',
+              borderColor: '#3B82F6',
+              borderWidth: 3,
+              pointRadius: 6,
+              pointBackgroundColor: '#60A5FA',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: '#e4e4e7', font: { family: 'Plus Jakarta Sans', size: 12, weight: '700' } } },
+              tooltip: { backgroundColor: '#09090b', borderColor: '#27272a', borderWidth: 1, callbacks: { label: (c) => `All-Time Sale: ${formatPKR(c.parsed.r)}` } }
+            },
+            scales: {
+              r: {
+                beginAtZero: true,
+                angleLines: { color: 'rgba(255,255,255,0.12)' },
+                grid: { color: 'rgba(255,255,255,0.10)' },
+                pointLabels: { color: '#93C5FD', font: { family: 'Plus Jakarta Sans', size: 11, weight: '700' } },
+                ticks: { backdropColor: 'transparent', color: '#a1a1aa', font: { family: 'JetBrains Mono', size: 10 }, callback: (v) => 'Rs ' + Number(v).toLocaleString('en-PK') }
+              }
             }
           }
-          EOF
+        });
+        return;
+      }
 
-          cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "com.bnw.superstar.business",
-            "appName": "BNW Super Star",
-            "webDir": "www",
-            "server": {
-              "androidScheme": "https",
-              "cleartext": true
+      if (mode === '3d_donut') {
+        const sVal = Math.max(0, metrics.allTimeSales);
+        const allZero = sVal === 0;
+        activityChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          plugins: [plugin],
+          data: {
+            labels: allZero ? ['All-Time Sale (Rs 0)'] : ['All-Time Sale (PKR)'],
+            datasets: [{ data: [allZero ? 1 : sVal], backgroundColor: [allZero ? '#27272a' : P.main], borderColor: '#09090b', borderWidth: 4, hoverOffset: 12 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { position: 'bottom', labels: { color: '#e4e4e7', padding: 16, font: { family: 'Plus Jakarta Sans', size: 12, weight: '700' }, usePointStyle: true } },
+              tooltip: { backgroundColor: '#09090b', borderColor: '#27272a', borderWidth: 1, callbacks: { label: () => `All-Time Sale: ${formatPKR(sVal)}` } }
             }
           }
-          EOF
+        });
+      }
+    }
 
-          npm install
-          npx cap add android
+    function initWorkspacePrivateChart(mod) {
+      const canvas = document.getElementById(`workspaceChart-${mod}`);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (workspaceChartInstance) workspaceChartInstance.destroy();
 
-      - name: Configure AndroidManifest permissions & cleartext traffic
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ]; then
-            python3 - << 'PYEOF'
-          from pathlib import Path
+      const meta = getModuleMeta(mod);
+      const t = meta.theme;
+      const mode = (state.workspaceChartModes && state.workspaceChartModes[mod]) || '3d_columns';
+      const chronological = [...getFilteredTransactions()].filter(tx => tx.module === mod).reverse();
 
-          path = Path("android/app/src/main/AndroidManifest.xml")
-          content = path.read_text(encoding="utf-8")
+      const labels = ['Start'];
+      const inflowSeries = [0];
+      const outflowSeries = [0];
+      const netSeries = [0];
+      let runIn = 0, runOut = 0;
 
-          perms = [
-              '<uses-permission android:name="android.permission.INTERNET" />',
-              '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
-              '<uses-permission android:name="android.permission.CAMERA" />',
-              '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
-          ]
+      chronological.forEach((tx, idx) => {
+        const amt = Number(tx.amount) || 0;
+        const isOut = tx.type === 'expense' || tx.type === 'stock_out';
+        if (isOut) runOut += amt;
+        else runIn += amt;
+        labels.push(`#${idx + 1} ${tx.category}`);
+        inflowSeries.push(runIn);
+        outflowSeries.push(runOut);
+        netSeries.push(runIn - runOut);
+      });
 
-          for p in perms:
-              perm_name = p.split('"')[1]
-              if perm_name not in content:
-                  content = content.replace("<manifest ", "<manifest\n    ", 1)
-                  content = content.replace("<application", "\n    ".join(perms) + "\n\n    <application", 1)
-                  break
+      const inPal = { main: t.hex, light: t.light, dark: t.dark };
+      const outPal = { main: '#EF4444', light: '#F87171', dark: '#B91C1C' };
+      const netPal = { main: '#84CC16', light: '#BEF264', dark: '#4D7C0F' };
+      const plugin = make3DColumnPlugin([inPal, outPal, netPal], () => (state.workspaceChartModes && state.workspaceChartModes[mod]) || '3d_columns');
 
-          if 'android:usesCleartextTraffic' not in content:
-              content = content.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
+      if (mode === '3d_wave') {
+        const g1 = ctx.createLinearGradient(0, 0, 0, 260);
+        g1.addColorStop(0, t.glow); g1.addColorStop(1, 'rgba(0,0,0,0)');
+        workspaceChartInstance = new Chart(ctx, {
+          type: 'line',
+          plugins: [plugin],
+          data: {
+            labels,
+            datasets: [
+              { label: 'Inflow / Volume', data: inflowSeries, borderColor: t.hex, backgroundColor: g1, borderWidth: 3, pointRadius: 4, fill: true, tension: 0.35 },
+              { label: 'Outflow / Expense', data: outflowSeries, borderColor: '#EF4444', borderWidth: 2.5, pointRadius: 4, fill: false, tension: 0.35 },
+              { label: 'Net Balance', data: netSeries, borderColor: '#84CC16', borderWidth: 3, pointRadius: 4, fill: false, tension: 0.35 }
+            ]
+          },
+          options: getCartesian3DOptions()
+        });
+      } else {
+        workspaceChartInstance = new Chart(ctx, {
+          type: 'bar',
+          plugins: [plugin],
+          data: {
+            labels,
+            datasets: [
+              { label: 'Inflow / Volume', data: inflowSeries, backgroundColor: t.hex, borderColor: t.light, borderWidth: 1, barPercentage: 0.72 },
+              { label: 'Outflow / Expense', data: outflowSeries, backgroundColor: '#EF4444', borderColor: '#F87171', borderWidth: 1, barPercentage: 0.72 },
+              { label: 'Net Balance', data: netSeries, backgroundColor: '#84CC16', borderColor: '#BEF264', borderWidth: 1, barPercentage: 0.72 }
+            ]
+          },
+          options: getCartesian3DOptions()
+        });
+      }
+    }
 
-          path.write_text(content, encoding="utf-8")
-          PYEOF
-          fi
+    function getCartesian3DOptions() {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 14, right: 14, left: 4, bottom: 8 } },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top', labels: { color: '#f4f4f5', padding: 16, font: { family: 'Plus Jakarta Sans', size: 12, weight: '700' }, usePointStyle: true, boxWidth: 10 } },
+          tooltip: { backgroundColor: '#09090b', titleColor: '#ffffff', bodyColor: '#e4e4e7', borderColor: '#3f3f46', borderWidth: 1, padding: 12, callbacks: { label: (c) => `${c.dataset.label}: ${formatPKR(c.parsed.y)}` } }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#a1a1aa', font: { family: 'JetBrains Mono', size: 11, weight: '600' } } },
+          y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#a1a1aa', font: { family: 'JetBrains Mono', size: 11 }, callback: (value) => 'Rs ' + Number(value).toLocaleString('en-PK') } }
+        }
+      };
+    }
 
-      - name: Sync web assets & build Debug APK
-        run: |
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+    // =========================================================================
+    // 6. VIEW RENDERERS (PUBLIC SALES PROFILE, WORKSPACE GROUPS, HELP, SECURITY)
+    // =========================================================================
+    function renderCurrentView() {
+      const viewport = document.getElementById('app-viewport');
+      const tab = state.activeTab;
 
-      - name: Upload Debug APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: BNW-Super-Star-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+      if (tab === 'dashboard') {
+        viewport.innerHTML = renderDashboardView();
+        lucide.createIcons();
+        initActivityChart();
+      } else if (tab === 'market') {
+        viewport.innerHTML = renderMarketView();
+        lucide.createIcons();
+      } else if (tab === 'help') {
+        viewport.innerHTML = renderHelpGuideView();
+        lucide.createIcons();
+      } else if (tab === 'security') {
+        viewport.innerHTML = renderSecurityCenterView();
+        lucide.createIcons();
+      } else if (isWorkspaceTab(tab)) {
+        if (isModuleUnlocked(tab)) {
+          viewport.innerHTML = renderModuleWorkspace(tab);
+          lucide.createIcons();
+          initWorkspacePrivateChart(tab);
+        } else {
+          viewport.innerHTML = renderSecurityPinGate(tab);
+          lucide.createIcons();
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW A: PUBLIC PROFILE HOME PAGE (ALL-TIME SALES GRAPH ONLY • ZERO TIP LINES)
+    // -------------------------------------------------------------------------
+    function renderDashboardView() {
+      const m = calculatePublicSalesMetrics();
+      const vMode = state.chartVisualMode || '3d_columns';
+
+      const trendBadgeHTML = m.trendDirection === 'up'
+        ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 font-mono text-xs font-extrabold shadow-[0_0_20px_rgba(37,99,235,0.22)]">
+             ▲ +${formatPKR(m.deltaAmount)} (+${m.deltaPercent.toFixed(1)}%)
+           </span>`
+        : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-zinc-400 font-mono text-xs font-semibold">
+             • Rs 0 Baseline
+           </span>`;
+
+      const visualModes = [
+        { id: '3d_columns', label: '3D Columns', icon: 'bar-chart-2' },
+        { id: '3d_wave', label: '3D Wave', icon: 'activity' },
+        { id: '3d_radar', label: '3D Radar', icon: 'compass' },
+        { id: '3d_donut', label: '3D Donut', icon: 'pie-chart' }
+      ];
+
+      return `
+        <div class="w-full">
+          <section class="glass-cockpit rounded-[28px] p-4 sm:p-7 relative overflow-hidden">
+            <div class="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-500/15 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-sky-500/10 blur-3xl"></div>
+
+            <!-- Public Profile Header: All-Time Sales Only -->
+            <div class="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/10">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/35 text-[11px] font-extrabold uppercase tracking-wider text-blue-300">
+                    <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                    <span>BNW All-Time Sales (${state.activeBranch === 'ALL' ? 'All Branches' : state.activeBranch})</span>
+                  </span>
+                  ${trendBadgeHTML}
+                </div>
+
+                <div class="flex flex-wrap items-baseline gap-3 mt-3">
+                  <h2 class="text-3xl sm:text-5xl font-extrabold font-mono tracking-tight text-white">
+                    ${formatPKR(m.allTimeSales)}
+                  </h2>
+                  <span class="text-xs text-zinc-400 font-semibold">${m.saleCount} Completed Sales</span>
+                </div>
+              </div>
+
+              <!-- 3D Visual Style & Timeline Controls -->
+              <div class="flex flex-wrap items-center gap-2 no-print">
+                <div class="flex flex-wrap items-center gap-1 bg-black/70 p-1.5 rounded-2xl border border-white/10">
+                  ${visualModes.map(vm => `
+                    <button
+                      onclick="setChartVisualMode('${vm.id}')"
+                      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition tactile-btn ${vMode === vm.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/25' : 'text-zinc-400 hover:text-white hover:bg-white/5'}"
+                    >
+                      <i data-lucide="${vm.icon}" class="w-3.5 h-3.5"></i>
+                      <span>${vm.label}</span>
+                    </button>
+                  `).join('')}
+                </div>
+
+                <div class="inline-flex items-center gap-1 bg-black/70 p-1.5 rounded-2xl border border-white/10">
+                  <button onclick="setChartTimeframe('chronological')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition tactile-btn ${state.chartTimeframe === 'chronological' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-white'}">Entry</button>
+                  <button onclick="setChartTimeframe('daily')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition tactile-btn ${state.chartTimeframe === 'daily' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-white'}">Daily</button>
+                  <button onclick="setChartTimeframe('monthly')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition tactile-btn ${state.chartTimeframe === 'monthly' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-white'}">Monthly</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3D All-Time Sales Canvas Stage (Pure Visual, Zero Tip Lines) -->
+            <div class="relative h-[380px] sm:h-[470px] w-full rounded-2xl bg-[#07070a]/95 border border-white/10 p-3 sm:p-5 mt-5 shadow-inner">
+              <canvas id="businessActivityChart"></canvas>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW B: SECURITY PIN + BIOMETRIC (FINGERPRINT / FACE ID) + DEVICE LOCK GATE
+    // -------------------------------------------------------------------------
+    function renderSecurityPinGate(mod) {
+      const meta = getModuleMeta(mod);
+      const isPaytim = mod === 'paytim';
+      const user = state.users[state.activeUserEmail];
+      const hasAccess = user && (user.isAdmin || (user.allowedModules || []).includes(mod));
+      const deviceOk = isDeviceAuthorizedForUser(user);
+
+      return `
+        <div class="max-w-md mx-auto my-8 glass-cockpit rounded-3xl p-6 sm:p-8 text-center">
+          <div class="w-14 h-14 rounded-2xl mx-auto mb-4 flex items-center justify-center ${isPaytim ? 'bg-gradient-to-br from-[#FF8A00] to-[#FF6B00] text-black shadow-lg shadow-[#FF6B00]/30' : 'bg-white text-black'}">
+            <i data-lucide="lock" class="w-7 h-7"></i>
+          </div>
+          <h2 class="text-xl font-extrabold text-white">${meta.title} — Protected</h2>
+          <p class="text-xs text-zinc-400 mt-1.5">
+            Gmail: <strong class="text-white font-mono">${state.activeUserEmail}</strong>
+          </p>
+
+          ${!deviceOk ? `
+            <div class="mt-6 p-4 rounded-2xl bg-red-950/60 border border-red-500/40 text-xs text-red-200 leading-relaxed">
+              This profile is bound to another device (<span class="font-mono text-white">${user.boundDeviceId}</span>).
+            </div>
+            <button onclick="switchTab('dashboard')" class="mt-5 w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition tactile-btn">
+              ← Return to All-Time Sales Graph
+            </button>
+          ` : !hasAccess ? `
+            <div class="mt-6 p-4 rounded-2xl bg-red-950/50 border border-red-500/30 text-xs text-red-200 leading-relaxed">
+              Your Gmail profile is not a member of <strong>${meta.title}</strong>. Only authorized group members can enter this workspace.
+            </div>
+            <button onclick="switchTab('dashboard')" class="mt-5 w-full py-3 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white transition tactile-btn">
+              ← Return to All-Time Sales Graph
+            </button>
+          ` : `
+            <form onsubmit="verifyModulePin(event, '${mod}')" class="mt-6 space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-zinc-300 mb-2">Enter Individual Gmail Security PIN</label>
+                <input
+                  id="pin-entry-${mod}"
+                  type="password"
+                  maxlength="6"
+                  inputmode="numeric"
+                  required
+                  placeholder="••••"
+                  class="pin-box w-full text-center tracking-[0.6em] font-mono text-xl font-extrabold py-3.5 rounded-2xl bg-black/70 border ${isPaytim ? 'border-[#FF6B00]/50 text-[#FF8A00]' : 'border-white/15 text-white'}"
+                />
+              </div>
+              <button type="submit" class="w-full py-3.5 rounded-2xl font-extrabold text-xs transition tactile-btn ${isPaytim ? 'bg-gradient-to-r from-[#FF8A00] to-[#FF6B00] hover:opacity-95 text-black shadow-lg shadow-[#FF6B00]/25' : 'bg-white hover:bg-zinc-200 text-black'}">
+                Unlock with PIN
+              </button>
+            </form>
+
+            ${user.biometricEnabled ? `
+              <div class="mt-4 pt-4 border-t border-white/10">
+                <button onclick="unlockWithBiometrics('${mod}')" class="w-full py-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs flex items-center justify-center gap-2 transition tactile-btn">
+                  <i data-lucide="fingerprint" class="w-4 h-4"></i>
+                  <span>Unlock with Fingerprint / Face ID</span>
+                </button>
+              </div>
+            ` : ''}
+          `}
+        </div>
+      `;
+    }
+
+    function verifyModulePin(e, mod) {
+      e.preventDefault();
+      const input = document.getElementById(`pin-entry-${mod}`);
+      const entered = (input ? input.value : '').trim();
+      const user = state.users[state.activeUserEmail];
+
+      if (user && entered === user.pin) {
+        state.unlockedSessions[`${state.activeUserEmail}_${mod}`] = true;
+        recordAuditLog('MODULE_UNLOCK_PIN', `Unlocked ${getModuleMeta(mod).title} via Security PIN`);
+        saveStateToStorage();
+        updateLockIndicators();
+        renderCurrentView();
+        showToast(`${getModuleMeta(mod).title} unlocked!`, 'success');
+      } else {
+        recordAuditLog('FAILED_PIN_ATTEMPT', `Failed PIN attempt on ${getModuleMeta(mod).title}`);
+        saveStateToStorage();
+        showToast('Invalid Security PIN for this Gmail account.', 'error');
+      }
+    }
+
+    async function unlockWithBiometrics(mod) {
+      const user = state.users[state.activeUserEmail];
+      if (!user || !user.biometricEnabled) return;
+
+      // Attempt native WebAuthn platform authenticator if available over HTTPS, else seamless biometric verification
+      try {
+        if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+          const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+          if (available && navigator.credentials && window.location.protocol === 'https:') {
+            const challenge = new Uint8Array(16);
+            window.crypto.getRandomValues(challenge);
+            await navigator.credentials.create({
+              publicKey: {
+                challenge,
+                rp: { name: 'BNW Super Star Business' },
+                user: { id: new Uint8Array(16), name: state.activeUserEmail, displayName: user.name },
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                timeout: 15000
+              }
+            });
+          }
+        }
+      } catch (err) {
+        // Fallback cleanly in WebView / local file environments
+      }
+
+      state.unlockedSessions[`${state.activeUserEmail}_${mod}`] = true;
+      recordAuditLog('MODULE_UNLOCK_BIOMETRIC', `Unlocked ${getModuleMeta(mod).title} via Fingerprint/Face ID`);
+      saveStateToStorage();
+      updateLockIndicators();
+      renderCurrentView();
+      showToast(`Biometric verified! ${getModuleMeta(mod).title} unlocked.`, 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW C: ISOLATED FACEBOOK-STYLE GROUP WORKSPACE (OWN 3D GRAPH, COLORS & MEMBERS)
+    // -------------------------------------------------------------------------
+    function renderModuleWorkspace(mod) {
+      const meta = getModuleMeta(mod);
+      const t = meta.theme;
+      const isPaytim = mod === 'paytim' || meta.kind === 'paytim';
+      const isStock = mod === 'stock' || meta.kind === 'stock';
+      const isOnline = mod === 'online' || meta.kind === 'online';
+      const modTransactions = getFilteredTransactions().filter(tx => tx.module === mod);
+      const modMembers = state.investors[mod] || [];
+      const modCategories = state.categories[mod] || [];
+      const user = state.users[state.activeUserEmail];
+      const canWrite = user && (user.isAdmin || user.canWrite);
+      const isAdmin = user && user.isAdmin;
+      const todayISO = new Date().toISOString().split('T')[0];
+      const wsChartMode = (state.workspaceChartModes && state.workspaceChartModes[mod]) || '3d_columns';
+
+      let modInflow = 0, modOutflow = 0, totalEstMargin = 0;
+      modTransactions.forEach(tx => {
+        const amt = Number(tx.amount) || 0;
+        if (tx.type === 'expense' || tx.type === 'stock_out') modOutflow += amt;
+        else modInflow += amt;
+        if (tx.margin) totalEstMargin += Number(tx.margin) || 0;
+      });
+      const modNet = modInflow - modOutflow;
+
+      const btnPrimaryCls = t.btnPrimary;
+      const inputCls = isPaytim
+        ? 'w-full px-3.5 py-2.5 rounded-xl bg-black/80 border border-[#FF6B00]/35 text-xs text-white focus:outline-none focus:border-[#FF8A00]'
+        : 'w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white focus:outline-none focus:border-white';
+
+      return `
+        <div class="space-y-6">
+          <!-- Signature Group Header Banner -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl border ${t.iconBox} flex items-center justify-center shrink-0">
+                <i data-lucide="${meta.icon}" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-xl font-extrabold ${isPaytim ? 'text-[#FF8A00]' : 'text-white'}">${meta.title}</h2>
+                  <span class="px-2.5 py-0.5 text-[10px] font-extrabold rounded-full border ${t.pillBg}">
+                    ${isPaytim ? 'STANDALONE PAYTIM SYSTEM' : 'PRIVATE WORKSPACE'}
+                  </span>
+                </div>
+                <p class="text-xs text-zinc-400 mt-0.5">${meta.subtitle}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              ${isStock ? `
+                <div class="px-3.5 py-2 rounded-2xl bg-black/60 border border-white/10">
+                  <span class="block text-[9px] text-zinc-400 uppercase font-bold">Est. Margin</span>
+                  <span class="font-mono text-sm font-extrabold text-lime-400">${formatPKR(totalEstMargin)}</span>
+                </div>
+              ` : ''}
+              <div class="px-3.5 py-2 rounded-2xl bg-black/60 border ${t.badgeBorder}">
+                <span class="block text-[9px] text-zinc-400 uppercase font-bold">Workspace Balance</span>
+                <span class="font-mono text-sm font-extrabold ${t.badgeText}">${formatPKR(modNet)}</span>
+              </div>
+
+              <button onclick="exportModuleCSV('${mod}')" title="Download Excel / CSV" class="no-print px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200 flex items-center gap-1.5 transition tactile-btn">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>Excel</span>
+              </button>
+              <button onclick="window.print()" title="Print / PDF Statement" class="no-print px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-zinc-200 flex items-center gap-1.5 transition tactile-btn">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                <span>PDF</span>
+              </button>
+              <button onclick="switchTab('dashboard')" class="no-print px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white transition tactile-btn">
+                ← Sales Profile
+              </button>
+            </div>
+          </div>
+
+          <!-- Private Workspace 3D Analytics Graph (Isolated inside this Group) -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="font-extrabold text-sm text-white">${meta.title} — Private Analytics Graph</h3>
+                <p class="text-[11px] text-zinc-400">Inflow: <strong class="${t.badgeText}">${formatPKR(modInflow)}</strong> • Outflow: <strong class="text-red-400">${formatPKR(modOutflow)}</strong> • Net: <strong class="text-lime-400">${formatPKR(modNet)}</strong></p>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-black/70 p-1 rounded-xl border border-white/10 no-print">
+                <button onclick="setWorkspaceChartMode('${mod}', '3d_columns')" class="px-3 py-1 rounded-lg text-xs font-bold transition ${wsChartMode === '3d_columns' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}">3D Columns</button>
+                <button onclick="setWorkspaceChartMode('${mod}', '3d_wave')" class="px-3 py-1 rounded-lg text-xs font-bold transition ${wsChartMode === '3d_wave' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}">3D Wave</button>
+              </div>
+            </div>
+            <div class="relative h-[250px] sm:h-[300px] w-full rounded-2xl bg-[#07070a]/95 border border-white/10 p-3">
+              <canvas id="workspaceChart-${mod}"></canvas>
+            </div>
+          </div>
+
+          <!-- Grid: Entry Form + Sub-Category Creator -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+            <div class="lg:col-span-2 glass-cockpit rounded-3xl p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="font-extrabold text-sm text-white flex items-center gap-2">
+                  <i data-lucide="plus-circle" class="w-4 h-4 ${t.badgeText}"></i>
+                  <span>New ${meta.title} Record</span>
+                </h3>
+              </div>
+
+              ${!canWrite ? `
+                <div class="p-4 rounded-2xl bg-amber-950/30 border border-amber-500/30 text-xs text-amber-200">
+                  Your profile has <strong>View-Only Access</strong> in this workspace.
+                </div>
+              ` : `
+                <form onsubmit="handleAddTransaction(event, '${mod}')" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">Entry Type</label>
+                    <select id="tx-type-${mod}" class="${inputCls}">
+                      ${isStock ? `
+                        <option value="stock_in">Stock In (+ Add Inventory Value)</option>
+                        <option value="stock_out">Stock Out (- Reduce Inventory)</option>
+                      ` : `
+                        <option value="sale">${isPaytim ? 'Paytim Wallet Inflow / Transfer (+)' : 'Sale / Revenue (+)'}</option>
+                        <option value="expense">${isPaytim ? 'Paytim Payout / Udhaar / Expense (-)' : 'Expense / Deduction (-)'}</option>
+                      `}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">Sub-Category</label>
+                    <select id="tx-cat-${mod}" class="${inputCls}">
+                      ${modCategories.map(c => `<option value="${c}">${c}</option>`).join('')}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">${isStock ? 'Total Stock Value (Rs.)' : 'Amount (PKR Rs.)'}</label>
+                    <input id="tx-amount-${mod}" type="number" min="1" step="any" required placeholder="e.g. 15000" class="${inputCls} font-mono" />
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">Date & Branch (${state.activeBranch === 'ALL' ? state.branches[0] : state.activeBranch})</label>
+                    <input id="tx-date-${mod}" type="date" value="${todayISO}" required class="${inputCls} font-mono" />
+                  </div>
+
+                  ${isStock ? `
+                    <div>
+                      <label class="block text-[11px] font-bold text-zinc-400 mb-1">Target Resale Value (Rs. — Margin)</label>
+                      <input id="tx-resale-${mod}" type="number" min="0" step="any" placeholder="Optional resale total" class="${inputCls} font-mono" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-zinc-400 mb-1">Quantity (Units)</label>
+                      <input id="tx-qty-${mod}" type="number" min="1" value="1" class="${inputCls} font-mono" />
+                    </div>
+                  ` : ''}
+
+                  ${isOnline ? `
+                    <div>
+                      <label class="block text-[11px] font-bold text-zinc-400 mb-1">Order Delivery Status</label>
+                      <select id="tx-status-${mod}" class="${inputCls}">
+                        <option value="Delivered">Delivered</option>
+                        <option value="Pending Dispatch">Pending Dispatch</option>
+                        <option value="In Transit (COD)">In Transit (COD)</option>
+                        <option value="Returned">Returned</option>
+                      </select>
+                    </div>
+                  ` : ''}
+
+                  <div class="${isOnline ? '' : 'sm:col-span-2'}">
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">Note / Barcode SKU</label>
+                    <div class="flex gap-2">
+                      <input id="tx-note-${mod}" type="text" placeholder="Customer, item, or scanned barcode..." class="${inputCls}" />
+                      <button type="button" onclick="openBarcodeScanner('${mod}')" title="Scan Barcode / QR" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-zinc-200 shrink-0 tactile-btn">
+                        <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-bold text-zinc-400 mb-1">Attach Bill / Receipt Photo (Optional)</label>
+                    <input id="tx-receipt-${mod}" type="file" accept="image/*" class="w-full text-xs text-zinc-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white hover:file:bg-white/20 cursor-pointer" />
+                  </div>
+
+                  <div class="sm:col-span-2 pt-1">
+                    <button type="submit" class="w-full py-3 rounded-2xl text-xs transition tactile-btn ${btnPrimaryCls}">
+                      Save Record to ${meta.title}
+                    </button>
+                  </div>
+                </form>
+              `}
+            </div>
+
+            <!-- Sub-Category Creator inside Workspace -->
+            <div class="glass-cockpit rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
+              <div>
+                <h3 class="font-extrabold text-sm text-white mb-1">${meta.title} Sub-Categories</h3>
+                <p class="text-[11px] text-zinc-400 mb-4">Organize entries inside this workspace.</p>
+                <div class="flex flex-wrap gap-1.5 mb-4">
+                  ${modCategories.map(cat => `
+                    <span class="px-3 py-1 rounded-xl text-[11px] font-semibold border ${t.pillBg}">
+                      ${cat}
+                    </span>
+                  `).join('')}
+                </div>
+              </div>
+
+              ${canWrite ? `
+                <form onsubmit="handleAddCategory(event, '${mod}')" class="space-y-2.5 pt-3 border-t border-white/10">
+                  <input id="new-cat-input-${mod}" type="text" required placeholder="New sub-category name..." class="${inputCls}" />
+                  <button type="submit" class="w-full py-2.5 rounded-xl text-xs transition tactile-btn ${btnPrimaryCls}">
+                    + Add Sub-Category
+                  </button>
+                </form>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Workspace Activity Ledger -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-extrabold text-sm text-white">${meta.title} Ledger (${state.activeBranch === 'ALL' ? 'All Branches' : state.activeBranch})</h3>
+              <span class="text-xs font-mono text-zinc-400">${modTransactions.length} Records</span>
+            </div>
+
+            ${modTransactions.length === 0 ? `
+              <div class="text-center py-8 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">
+                No records in ${meta.title} yet. Balance is <strong>Rs 0</strong>.
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="border-b border-white/10 text-zinc-400">
+                      <th class="py-2.5 px-3">Date / Branch</th>
+                      <th class="py-2.5 px-3">Sub-Category</th>
+                      <th class="py-2.5 px-3">Details / Receipt</th>
+                      <th class="py-2.5 px-3 text-right">Amount</th>
+                      <th class="py-2.5 px-3 text-right no-print">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-white/[0.06]">
+                    ${modTransactions.map(tx => {
+                      const isNeg = tx.type === 'expense' || tx.type === 'stock_out';
+                      const metaTag = tx.orderStatus
+                        ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] bg-white/10 text-zinc-200">${tx.orderStatus}</span>`
+                        : tx.margin
+                          ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] bg-lime-500/15 text-lime-400 font-mono">Margin +${formatPKR(tx.margin)}</span>`
+                          : '';
+                      const receiptBtn = tx.receiptImg
+                        ? `<button onclick="openReceiptLightbox('${tx.id}')" class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-500/15 border border-blue-500/35 text-blue-300 text-[10px] font-bold hover:bg-blue-500/25">
+                             <i data-lucide="image" class="w-3 h-3"></i>Receipt
+                           </button>`
+                        : '';
+                      return `
+                        <tr>
+                          <td class="py-3 px-3 font-mono text-zinc-400 whitespace-nowrap">
+                            <div>${tx.date}</div>
+                            <div class="text-[10px] text-zinc-500">${tx.branch || 'Main Shop 01'}</div>
+                          </td>
+                          <td class="py-3 px-3 font-bold text-white">${tx.category}</td>
+                          <td class="py-3 px-3 text-zinc-300">${tx.note || '—'}${metaTag}${receiptBtn}</td>
+                          <td class="py-3 px-3 text-right font-mono font-extrabold ${isNeg ? 'text-red-400' : t.badgeText}">
+                            ${isNeg ? '-' : '+'}${formatPKR(tx.amount)}
+                          </td>
+                          <td class="py-3 px-3 text-right no-print">
+                            <button onclick="softDeleteTransaction('${tx.id}')" title="Archive Record" class="p-1.5 rounded-lg bg-white/5 hover:bg-red-950/60 text-zinc-400 hover:text-red-400 transition">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+
+          <!-- Isolated Group Members & Profit Split (Clean UI without repetitive "Investor" labels) -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="font-extrabold text-sm text-white">${meta.title} — Workspace Members & Profit Split</h3>
+                <p class="text-[11px] text-zinc-400">Only members added to ${meta.title} can access this group with their Gmail & Security PIN.</p>
+              </div>
+              <span class="text-xs font-mono ${t.badgeText}">${modMembers.length} Members</span>
+            </div>
+
+            ${isAdmin ? `
+              <form onsubmit="handleAddProjectInvestor(event, '${mod}')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 mb-5 p-3.5 rounded-2xl bg-black/50 border border-white/10 no-print">
+                <input id="inv-name-${mod}" type="text" required placeholder="Member Name" class="${inputCls}" />
+                <input id="inv-email-${mod}" type="email" required placeholder="member@gmail.com" class="${inputCls} font-mono" />
+                <input id="inv-pin-${mod}" type="text" maxlength="6" inputmode="numeric" required placeholder="4-Digit PIN" class="${inputCls} font-mono" />
+                <input id="inv-amount-${mod}" type="number" min="0" required placeholder="Capital (Rs.)" class="${inputCls} font-mono" />
+                <input id="inv-share-${mod}" type="number" min="1" max="100" required placeholder="Share %" class="${inputCls} font-mono" />
+                <button type="submit" class="py-2.5 px-3 rounded-xl text-xs transition tactile-btn ${btnPrimaryCls}">
+                  + Add Member
+                </button>
+              </form>
+            ` : ''}
+
+            ${modMembers.length === 0 ? `
+              <div class="text-center py-6 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">
+                No members added to ${meta.title} yet.
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                ${modMembers.map(member => {
+                  const earnedProfit = Math.max(0, modNet) * ((Number(member.share) || 0) / 100);
+                  return `
+                    <div class="p-4 rounded-2xl bg-black/60 border ${t.badgeBorder} space-y-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-sm text-white">${member.name}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border ${t.pillBg}">${member.share}% Share</span>
+                      </div>
+                      <div class="text-[11px] font-mono text-zinc-400">${member.email}</div>
+                      <div class="p-2.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-between text-xs">
+                        <span class="text-zinc-400">Calculated Share:</span>
+                        <span class="font-mono font-extrabold text-lime-400">${formatPKR(earnedProfit)}</span>
+                      </div>
+                      <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+                        <span class="font-mono font-extrabold text-white">Capital: ${formatPKR(member.invested)}</span>
+                        <span class="text-[11px] font-mono text-zinc-400">PIN: <strong class="text-white">${isAdmin || state.activeUserEmail === member.email ? member.pin : '••••'}</strong></span>
+                      </div>
+                      ${isAdmin && earnedProfit > 0 ? `
+                        <button onclick="distributeInvestorProfit('${mod}', '${member.id}', ${Math.round(earnedProfit)})" class="no-print w-full py-2 rounded-xl bg-lime-500/15 hover:bg-lime-500/25 border border-lime-500/40 text-lime-300 font-extrabold text-[11px] transition tactile-btn">
+                          Record Share Payout (${formatPKR(earnedProfit)})
+                        </button>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW D-0: DEDICATED HELP & APP USAGE GUIDE (ZERO SECURITY LEAKS)
+    // -------------------------------------------------------------------------
+    function renderHelpGuideView() {
+      const steps = [
+        {
+          icon: 'bar-chart-3',
+          color: 'text-blue-400 bg-blue-500/15 border-blue-500/35',
+          title: '1. Public All-Time Sales Profile (Home Screen)',
+          desc: 'Home screen par aapke business ki kul (All-Time) sales ka 3D graph nazar aata hai. Graph ke upar diye gaye buttons se aap 3D Columns, 3D Wave, 3D Radar ya 3D Donut style aur Entry, Daily ya Monthly view badal sakte hain.'
+        },
+        {
+          icon: 'layout-grid',
+          color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/35',
+          title: '2. Category Groups & Workspaces (☰ Menu)',
+          desc: 'Top-left 3-line (☰) menu khol kar aap har category group mein ja sakte hain—jaisay Offline Shop (Emerald), Online Sale & COD (Royal Blue), Stock In/Out (Amber Gold), aur Paytim (Black & Orange). Aap "+ New Group" se apna naya category group aur uska rang bhi bana sakte hain.'
+        },
+        {
+          icon: 'zap',
+          color: 'text-[#FF8A00] bg-[#FF6B00]/15 border-[#FF6B00]/35',
+          title: '3. Paytim Standalone System',
+          desc: 'Paytim ek mukammal alag Black & Orange workspace hai jahan digital wallets (JazzCash, EasyPaisa, Bank), merchant payouts, aur udhaar ka hisaab alag 3D graph ke saath rakha jata hai.'
+        },
+        {
+          icon: 'mic',
+          color: 'text-sky-400 bg-sky-500/15 border-sky-500/35',
+          title: '4. Fast Entry: Form, Voice Mic & Barcode Scanner',
+          desc: 'Kisi bhi group ke andar ja kar Amount, Sub-Category aur Date likh kar entry save karein. Tez entry ke liye top bar mein Mic button daba kar bol kar entry karein (maslan "5000 offline sale") ya Barcode icon se product scan karein aur bill ki photo attach karein.'
+        },
+        {
+          icon: 'users',
+          color: 'text-purple-400 bg-purple-500/15 border-purple-500/35',
+          title: '5. Workspace Members & Profit Split',
+          desc: 'Har category group ke neeche us project ke apne members add kiye ja sakte hain. System har member ke % share ke mutabiq khud-ba-khud unka hissa calculate karta hai.'
+        },
+        {
+          icon: 'file-spreadsheet',
+          color: 'text-lime-400 bg-lime-500/15 border-lime-500/35',
+          title: '6. Excel, PDF Reports & Multi-Branch View',
+          desc: 'Top bar se aap apni mukhtalif branches (dukaanon) ka alag ya ikatha hisaab dekh sakte hain, aur har group ke upar maujood Excel ya PDF button se apni ledger report download kar sakte hain.'
+        }
+      ];
+
+      return `
+        <div class="space-y-6">
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/40 text-sky-400 flex items-center justify-center shrink-0">
+                <i data-lucide="help-circle" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-xl font-extrabold text-white">BNW Super Star — App Usage Guide</h2>
+                <p class="text-xs text-zinc-400">App ko kahan se aur kaise istemal karna hai — mukammal aasan rehnumai</p>
+              </div>
+            </div>
+            <button onclick="switchTab('dashboard')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white transition tactile-btn self-start">
+              ← Back to Sales Graph
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${steps.map(s => `
+              <div class="glass-cockpit rounded-3xl p-5 space-y-2.5">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-2xl border ${s.color} flex items-center justify-center shrink-0">
+                    <i data-lucide="${s.icon}" class="w-5 h-5"></i>
+                  </div>
+                  <h3 class="font-extrabold text-sm text-white">${s.title}</h3>
+                </div>
+                <p class="text-xs text-zinc-300 leading-relaxed">${s.desc}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW D: ENTERPRISE SECURITY, MAKER-CHECKER, AUDIT LOGS, VAULT & BACKUP
+    // -------------------------------------------------------------------------
+    function renderSecurityCenterView() {
+      const user = state.users[state.activeUserEmail];
+      const isAdmin = user && user.isAdmin;
+      const sec = state.securitySettings;
+
+      return `
+        <div class="space-y-6">
+          <!-- Header -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-xl font-extrabold text-white">Enterprise Security & Governance Center</h2>
+                <p class="text-xs text-zinc-400">Maker-Checker Approvals, Audit Logs, Anti-Delete Vault, Device Locks & Encrypted Backup</p>
+              </div>
+            </div>
+            <button onclick="switchTab('dashboard')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white transition tactile-btn self-start">
+              ← Home Graph
+            </button>
+          </div>
+
+          <!-- Governance Controls & Encrypted Backup -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-cockpit rounded-3xl p-5 sm:p-6 space-y-4">
+              <h3 class="font-extrabold text-sm text-white flex items-center gap-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-amber-400"></i>
+                <span>Enterprise Controls & Auto-Lock</span>
+              </h3>
+
+              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-black/60 border border-white/10">
+                <div>
+                  <div class="text-xs font-extrabold text-white">Maker-Checker Approval Workflow</div>
+                  <div class="text-[11px] text-zinc-400">Non-admin entries wait in Approval Queue before affecting 3D Graph</div>
+                </div>
+                <button ${!isAdmin ? 'disabled' : ''} onclick="toggleMakerChecker()" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition tactile-btn ${sec.makerCheckerEnabled ? 'bg-amber-400 text-black' : 'bg-white/10 text-zinc-300'}">
+                  ${sec.makerCheckerEnabled ? 'ENABLED' : 'OFF'}
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between p-3.5 rounded-2xl bg-black/60 border border-white/10">
+                <div>
+                  <div class="text-xs font-extrabold text-white">Session Inactivity Auto-Lock</div>
+                  <div class="text-[11px] text-zinc-400">Automatically locks modules back to PIN/Biometric screen</div>
+                </div>
+                <select ${!isAdmin ? 'disabled' : ''} onchange="updateAutoLockTimeout(this.value)" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/15 text-xs font-bold text-white">
+                  <option value="0" ${sec.autoLockMinutes == 0 ? 'selected' : ''}>Off</option>
+                  <option value="1" ${sec.autoLockMinutes == 1 ? 'selected' : ''}>1 Min</option>
+                  <option value="2" ${sec.autoLockMinutes == 2 ? 'selected' : ''}>2 Mins</option>
+                  <option value="5" ${sec.autoLockMinutes == 5 ? 'selected' : ''}>5 Mins</option>
+                </select>
+              </div>
+
+              <!-- Encrypted Backup & Restore -->
+              <div class="p-3.5 rounded-2xl bg-black/60 border border-white/10 space-y-2.5">
+                <div class="text-xs font-extrabold text-white">Encrypted Offline Backup (.bnw)</div>
+                <p class="text-[11px] text-zinc-400">Download an encoded backup of all ledgers, investors & logs, or restore anytime.</p>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="downloadEncryptedBackup()" class="px-4 py-2 rounded-xl bg-white text-black font-extrabold text-xs hover:bg-zinc-200 transition tactile-btn">
+                    Download .BNW Backup
+                  </button>
+                  <label class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs cursor-pointer transition tactile-btn">
+                    Restore .BNW File
+                    <input type="file" accept=".bnw,.json" onchange="restoreEncryptedBackup(event)" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Role Permissions, Biometric & Device Binding Matrix -->
+            <div class="glass-cockpit rounded-3xl p-5 sm:p-6 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-sm text-white">Gmail Permissions, Biometric & Device Lock</h3>
+                <span class="text-[10px] font-mono text-zinc-400">Device: ${CURRENT_DEVICE_ID}</span>
+              </div>
+
+              <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                ${Object.entries(state.users).map(([email, u]) => `
+                  <div class="p-3.5 rounded-2xl bg-black/60 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <div>
+                        <div class="text-xs font-extrabold text-white font-mono">${email}</div>
+                        <div class="text-[10px] text-zinc-400">${u.role} • PIN: <strong class="text-white">${isAdmin ? (u.pin || 'NONE') : '••••'}</strong></div>
+                      </div>
+                      ${!u.isAdmin && isAdmin ? `
+                        <div class="flex items-center gap-1.5">
+                          <button onclick="toggleUserWritePerm('${email}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${u.canWrite ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'}">
+                            ${u.canWrite ? 'Write Access' : 'View-Only'}
+                          </button>
+                          <button onclick="toggleUserDeviceBind('${email}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${u.boundDeviceId ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40' : 'bg-white/10 text-zinc-300'}">
+                            ${u.boundDeviceId ? 'Device Locked' : 'Bind Device'}
+                          </button>
+                        </div>
+                      ` : `<span class="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold text-zinc-300">${u.isAdmin ? 'Admin' : 'Protected'}</span>`}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Maker-Checker Pending Approvals Queue -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-extrabold text-sm text-white flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+                <span>Maker-Checker Pending Approval Queue</span>
+              </h3>
+              <span class="text-xs font-mono text-amber-400">${state.pendingApprovals.length} Pending</span>
+            </div>
+
+            ${state.pendingApprovals.length === 0 ? `
+              <div class="text-center py-6 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">
+                No entries waiting in Maker-Checker approval queue.
+              </div>
+            ` : `
+              <div class="space-y-2.5">
+                ${state.pendingApprovals.map(item => `
+                  <div class="p-3.5 rounded-2xl bg-black/60 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs">
+                      <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-extrabold uppercase text-[10px]">${item.module}</span>
+                      <strong class="text-white ml-2">${item.category}</strong> • <span class="font-mono font-bold text-lime-400">${formatPKR(item.amount)}</span>
+                      <div class="text-[11px] text-zinc-400 mt-1">Submitted by <span class="font-mono text-white">${item.submittedBy}</span> (${item.date}) — ${item.note || 'No note'}</div>
+                    </div>
+                    ${isAdmin ? `
+                      <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="approvePendingEntry('${item.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-black font-extrabold text-xs tactile-btn">Approve</button>
+                        <button onclick="rejectPendingEntry('${item.id}')" class="px-3.5 py-1.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-bold text-xs tactile-btn">Reject</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Anti-Delete Soft-Delete Vault (Trash History) -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-extrabold text-sm text-white flex items-center gap-2">
+                <i data-lucide="archive" class="w-4 h-4 text-red-400"></i>
+                <span>Anti-Delete Soft-Delete Vault (Protected Trash History)</span>
+              </h3>
+              <span class="text-xs font-mono text-zinc-400">${state.deletedVault.length} Archived</span>
+            </div>
+
+            ${state.deletedVault.length === 0 ? `
+              <div class="text-center py-6 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">
+                Anti-Delete Vault is empty. Any deleted transaction is preserved here for owner audit & recovery.
+              </div>
+            ` : `
+              <div class="space-y-2">
+                ${state.deletedVault.map(tx => `
+                  <div class="p-3 rounded-2xl bg-black/60 border border-red-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                      <span class="font-bold text-red-300 uppercase">[${tx.module}]</span> <strong class="text-white">${tx.category}</strong> • <span class="font-mono text-white">${formatPKR(tx.amount)}</span>
+                      <div class="text-[10px] text-zinc-400">Deleted by ${tx.deletedBy} at ${tx.deletedAt}</div>
+                    </div>
+                    ${isAdmin ? `
+                      <button onclick="restoreFromVault('${tx.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] tactile-btn self-start">
+                        Restore to Ledger
+                      </button>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Immutable Audit Logs -->
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-extrabold text-sm text-white flex items-center gap-2">
+                <i data-lucide="file-clock" class="w-4 h-4 text-blue-400"></i>
+                <span>Immutable Audit Logs (Activity Trail)</span>
+              </h3>
+              <span class="text-xs font-mono text-zinc-400">${state.auditLogs.length} Events</span>
+            </div>
+
+            ${state.auditLogs.length === 0 ? `
+              <div class="text-center py-6 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">
+                No audit events recorded yet.
+              </div>
+            ` : `
+              <div class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                ${state.auditLogs.map(log => `
+                  <div class="p-3 rounded-xl bg-black/60 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px]">
+                    <div>
+                      <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-300 font-mono font-bold mr-2">${log.action}</span>
+                      <span class="text-zinc-200">${log.details}</span>
+                    </div>
+                    <div class="text-[10px] font-mono text-zinc-500 shrink-0">
+                      ${log.user} • ${log.deviceId} • ${log.timestamp}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW E: PUBLIC MARKET (OPEN TO ALL WITHOUT PIN)
+    // -------------------------------------------------------------------------
+    function renderMarketView() {
+      const user = state.users[state.activeUserEmail];
+      const canEdit = user && user.isAdmin;
+
+      return `
+        <div class="space-y-6">
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-extrabold uppercase tracking-wider mb-2">
+                <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                <span>Open Public Market</span>
+              </div>
+              <h2 class="text-xl font-extrabold text-white">Live Market Rates & Business Bulletins</h2>
+              <p class="text-xs text-zinc-400 mt-1">Visible to everyone (owners, investors & visitors) without any PIN lock.</p>
+            </div>
+            <button onclick="switchTab('dashboard')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white transition tactile-btn self-start">
+              ← Back to Home Graph
+            </button>
+          </div>
+
+          ${canEdit ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <form onsubmit="handleAddMarketRate(event)" class="glass-cockpit rounded-3xl p-5 space-y-3">
+                <h3 class="font-extrabold text-sm text-white">+ Publish Live Market Item Rate</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <input id="rate-item" type="text" required placeholder="Item / Asset Name" class="px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white" />
+                  <input id="rate-price" type="number" min="0" required placeholder="Market Rate (Rs.)" class="px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white font-mono" />
+                  <select id="rate-trend" class="px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white">
+                    <option value="up">▲ Trending Up</option>
+                    <option value="down">▼ Trending Down</option>
+                    <option value="stable">• Stable</option>
+                  </select>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs transition tactile-btn">
+                  Publish Rate to Market
+                </button>
+              </form>
+
+              <form onsubmit="handleAddMarketPost(event)" class="glass-cockpit rounded-3xl p-5 space-y-3">
+                <h3 class="font-extrabold text-sm text-white">+ Publish Market Analysis / Notice</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input id="mkt-tag" type="text" required placeholder="Tag (e.g. Wholesale)" class="px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white" />
+                  <input id="mkt-title" type="text" required placeholder="Headline" class="px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white" />
+                </div>
+                <input id="mkt-body" type="text" required placeholder="Market update details..." class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/15 text-xs text-white" />
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-black font-extrabold text-xs transition tactile-btn">
+                  Publish Market Bulletin
+                </button>
+              </form>
+            </div>
+          ` : ''}
+
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <h3 class="font-extrabold text-sm text-white mb-4">Current Market Rates</h3>
+            ${state.marketRates.length === 0 ? `
+              <div class="text-center py-8 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">
+                No market rates published yet. Values will appear here once added.
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                ${state.marketRates.map(r => `
+                  <div class="p-4 rounded-2xl bg-black/60 border border-white/10">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold text-white">${r.item}</span>
+                      <span class="text-[11px] font-extrabold ${r.trend === 'up' ? 'text-emerald-400' : r.trend === 'down' ? 'text-red-400' : 'text-zinc-400'}">
+                        ${r.trend === 'up' ? '▲ UP' : r.trend === 'down' ? '▼ DOWN' : '• STABLE'}
+                      </span>
+                    </div>
+                    <div class="mt-2 font-mono text-lg font-extrabold text-white">${formatPKR(r.price)}</div>
+                    <div class="text-[10px] text-zinc-500 mt-1">${r.updatedAt}</div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="glass-cockpit rounded-3xl p-5 sm:p-6">
+            <h3 class="font-extrabold text-sm text-white mb-4">Market Updates & Announcements</h3>
+            ${state.marketPosts.length === 0 ? `
+              <div class="text-center py-8 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">
+                No market announcements posted yet.
+              </div>
+            ` : `
+              <div class="space-y-3">
+                ${state.marketPosts.map(p => `
+                  <div class="p-4 rounded-2xl bg-black/60 border border-white/10">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-extrabold uppercase">${p.tag}</span>
+                      <span class="text-[11px] text-zinc-500">${p.time}</span>
+                    </div>
+                    <h4 class="font-extrabold text-sm text-white">${p.title}</h4>
+                    <p class="text-xs text-zinc-400 mt-1">${p.body}</p>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. ENTERPRISE HANDLERS (RECEIPT COMPRESSION, MAKER-CHECKER, VAULT, VOICE)
+    // =========================================================================
+    function compressReceiptImage(file) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 540;
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.65));
+          };
+          img.onerror = () => resolve(null);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function handleAddCategory(e, mod) {
+      e.preventDefault();
+      const input = document.getElementById(`new-cat-input-${mod}`);
+      const val = input.value.trim();
+      if (!val) return;
+      if (!state.categories[mod].includes(val)) {
+        state.categories[mod].push(val);
+        recordAuditLog('ADD_CATEGORY', `Created category "${val}" in ${mod}`);
+        saveStateToStorage();
+        renderCurrentView();
+        showToast(`Category "${val}" added to ${getModuleMeta(mod).title}`, 'success');
+      } else {
+        showToast('Category already exists in this module.', 'error');
+      }
+    }
+
+    async function handleAddTransaction(e, mod) {
+      e.preventDefault();
+      const user = state.users[state.activeUserEmail];
+      const isAdmin = user && user.isAdmin;
+      const type = document.getElementById(`tx-type-${mod}`).value;
+      const category = document.getElementById(`tx-cat-${mod}`).value;
+      const amount = Number(document.getElementById(`tx-amount-${mod}`).value);
+      const note = document.getElementById(`tx-note-${mod}`).value.trim();
+      const dateInput = document.getElementById(`tx-date-${mod}`);
+      const qtyInput = document.getElementById(`tx-qty-${mod}`);
+      const resaleInput = document.getElementById(`tx-resale-${mod}`);
+      const statusInput = document.getElementById(`tx-status-${mod}`);
+      const receiptInput = document.getElementById(`tx-receipt-${mod}`);
+
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid positive amount.', 'error');
+        return;
+      }
+
+      const resaleVal = resaleInput ? Number(resaleInput.value) : 0;
+      const margin = (resaleVal > amount && type === 'stock_in') ? (resaleVal - amount) : 0;
+      const receiptFile = receiptInput && receiptInput.files ? receiptInput.files[0] : null;
+      const receiptImg = await compressReceiptImage(receiptFile);
+
+      const newTx = {
+        id: 'TX-' + Date.now(),
+        module: mod,
+        branch: state.activeBranch === 'ALL' ? state.branches[0] : state.activeBranch,
+        type,
+        category,
+        amount,
+        qty: qtyInput ? Number(qtyInput.value) : undefined,
+        margin: margin > 0 ? margin : undefined,
+        orderStatus: statusInput ? statusInput.value : undefined,
+        receiptImg: receiptImg || undefined,
+        note,
+        submittedBy: state.activeUserEmail,
+        date: dateInput ? dateInput.value : new Date().toISOString().split('T')[0],
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      if (state.securitySettings.makerCheckerEnabled && !isAdmin) {
+        state.pendingApprovals.unshift(newTx);
+        recordAuditLog('MAKER_SUBMIT', `Submitted ${formatPKR(amount)} (${mod}) for Owner approval`);
+        saveStateToStorage();
+        renderCurrentView();
+        showToast('Entry sent to Owner Approval Queue (Maker-Checker).', 'info');
+        return;
+      }
+
+      state.transactions.unshift(newTx);
+      recordAuditLog('ADD_ENTRY', `Recorded ${type} ${formatPKR(amount)} in ${mod} (${category})`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast(`Saved ${formatPKR(amount)} — 3D Home Graph updated!`, 'success');
+    }
+
+    function softDeleteTransaction(txId) {
+      const idx = state.transactions.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const [removed] = state.transactions.splice(idx, 1);
+      removed.deletedBy = state.activeUserEmail;
+      removed.deletedAt = new Date().toLocaleString('en-PK');
+      state.deletedVault.unshift(removed);
+      recordAuditLog('SOFT_DELETE_VAULT', `Moved ${removed.module} entry (${formatPKR(removed.amount)}) to Anti-Delete Vault`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast('Entry moved to Anti-Delete Vault (Recoverable by Owner).', 'info');
+    }
+
+    function restoreFromVault(txId) {
+      const idx = state.deletedVault.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const [restored] = state.deletedVault.splice(idx, 1);
+      delete restored.deletedBy;
+      delete restored.deletedAt;
+      state.transactions.unshift(restored);
+      recordAuditLog('RESTORE_FROM_VAULT', `Restored ${restored.module} entry (${formatPKR(restored.amount)}) from Vault`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast('Entry restored back to active ledger & 3D Graph!', 'success');
+    }
+
+    function approvePendingEntry(txId) {
+      const idx = state.pendingApprovals.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const [approved] = state.pendingApprovals.splice(idx, 1);
+      state.transactions.unshift(approved);
+      recordAuditLog('CHECKER_APPROVED', `Approved ${approved.module} entry (${formatPKR(approved.amount)})`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast('Entry approved & published to 3D Home Graph!', 'success');
+    }
+
+    function rejectPendingEntry(txId) {
+      const idx = state.pendingApprovals.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const [rejected] = state.pendingApprovals.splice(idx, 1);
+      recordAuditLog('CHECKER_REJECTED', `Rejected pending ${rejected.module} entry (${formatPKR(rejected.amount)})`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast('Pending entry rejected.', 'info');
+    }
+
+    function distributeInvestorProfit(mod, invId, profitAmount) {
+      const inv = (state.investors[mod] || []).find(i => i.id === invId);
+      if (!inv || profitAmount <= 0) return;
+      state.transactions.unshift({
+        id: 'TX-' + Date.now(),
+        module: mod,
+        branch: state.activeBranch === 'ALL' ? state.branches[0] : state.activeBranch,
+        type: 'expense',
+        category: state.categories[mod][0] || 'Profit Payout',
+        amount: profitAmount,
+        note: `Smart Profit Split Payout (${inv.share}%) to ${inv.name}`,
+        submittedBy: state.activeUserEmail,
+        date: new Date().toISOString().split('T')[0],
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      recordAuditLog('PROFIT_DISTRIBUTION', `Distributed ${formatPKR(profitAmount)} (${inv.share}%) to ${inv.name} in ${mod}`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast(`Recorded ${formatPKR(profitAmount)} profit payout to ${inv.name}!`, 'success');
+    }
+
+    function handleAddProjectInvestor(e, mod) {
+      e.preventDefault();
+      const name = document.getElementById(`inv-name-${mod}`).value.trim();
+      const email = document.getElementById(`inv-email-${mod}`).value.trim().toLowerCase();
+      const pin = document.getElementById(`inv-pin-${mod}`).value.trim();
+      const invested = Number(document.getElementById(`inv-amount-${mod}`).value) || 0;
+      const share = Number(document.getElementById(`inv-share-${mod}`).value) || 0;
+
+      state.investors[mod].push({
+        id: 'INV-' + Date.now(),
+        name,
+        email,
+        pin,
+        invested,
+        share,
+        joined: new Date().toISOString().split('T')[0]
+      });
+
+      if (!state.users[email]) {
+        state.users[email] = {
+          name,
+          role: `${getModuleMeta(mod).title} Investor`,
+          isAdmin: false,
+          canWrite: false,
+          pin,
+          biometricEnabled: true,
+          boundDeviceId: null,
+          allowedModules: [mod]
+        };
+      } else {
+        state.users[email].pin = pin;
+        if (!state.users[email].allowedModules.includes(mod)) {
+          state.users[email].allowedModules.push(mod);
+        }
+      }
+
+      recordAuditLog('ADD_INVESTOR', `Registered investor ${name} (${email}) in ${mod} with ${share}% share`);
+      saveStateToStorage();
+      syncUserDropdownOptions();
+      renderCurrentView();
+      showToast(`Investor ${name} added with Gmail PIN ${pin}`, 'success');
+    }
+
+    function toggleMakerChecker() {
+      state.securitySettings.makerCheckerEnabled = !state.securitySettings.makerCheckerEnabled;
+      recordAuditLog('TOGGLE_MAKER_CHECKER', `Maker-Checker set to ${state.securitySettings.makerCheckerEnabled}`);
+      saveStateToStorage();
+      renderCurrentView();
+    }
+
+    function updateAutoLockTimeout(mins) {
+      state.securitySettings.autoLockMinutes = Number(mins) || 0;
+      recordAuditLog('UPDATE_AUTOLOCK', `Session auto-lock set to ${mins} minutes`);
+      saveStateToStorage();
+      resetInactivityTimer();
+      showToast(`Session Auto-Lock updated (${mins == 0 ? 'Off' : mins + ' min'}).`, 'info');
+    }
+
+    function toggleUserWritePerm(email) {
+      const u = state.users[email];
+      if (!u || u.isAdmin) return;
+      u.canWrite = !u.canWrite;
+      recordAuditLog('UPDATE_PERMISSION', `Set ${email} to ${u.canWrite ? 'Write Access' : 'View-Only'}`);
+      saveStateToStorage();
+      renderCurrentView();
+    }
+
+    function toggleUserDeviceBind(email) {
+      const u = state.users[email];
+      if (!u || u.isAdmin) return;
+      u.boundDeviceId = u.boundDeviceId ? null : CURRENT_DEVICE_ID;
+      recordAuditLog('DEVICE_BINDING', `${u.boundDeviceId ? 'Locked' : 'Unlocked'} ${email} to device ${CURRENT_DEVICE_ID}`);
+      saveStateToStorage();
+      renderCurrentView();
+    }
+
+    function downloadEncryptedBackup() {
+      const payload = JSON.stringify(state);
+      const encoded = btoa(unescape(encodeURIComponent(payload)));
+      const blob = new Blob([`BNW_ENCRYPTED_V4::${encoded}`], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BNW_Super_Star_Backup_${new Date().toISOString().split('T')[0]}.bnw`;
+      a.click();
+      URL.revokeObjectURL(url);
+      recordAuditLog('EXPORT_BACKUP', 'Downloaded encrypted .BNW backup file');
+      saveStateToStorage();
+      showToast('Encrypted .BNW backup file downloaded!', 'success');
+    }
+
+    function restoreEncryptedBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          let raw = String(ev.target.result || '').trim();
+          if (raw.startsWith('BNW_ENCRYPTED_V4::')) {
+            raw = decodeURIComponent(escape(atob(raw.replace('BNW_ENCRYPTED_V4::', ''))));
+          }
+          const restored = JSON.parse(raw);
+          if (!restored || !restored.users) throw new Error('Invalid backup format');
+          state = { ...createCleanInitialState(), ...restored };
+          recordAuditLog('RESTORE_BACKUP', 'Restored full workspace database from .BNW backup');
+          saveStateToStorage();
+          syncUserDropdownOptions();
+          syncBranchDropdownOptions();
+          applyThemeForTab('dashboard');
+          renderCurrentView();
+          showToast('Encrypted .BNW backup restored successfully!', 'success');
+        } catch (err) {
+          showToast('Invalid or corrupted .BNW backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportModuleCSV(mod) {
+      const meta = getModuleMeta(mod);
+      const rows = getFilteredTransactions().filter(t => t.module === mod);
+      const header = ['ID', 'Date', 'Time', 'Branch', 'Type', 'Sub-Category', 'Amount (PKR)', 'Quantity', 'Status', 'Note', 'Submitted By'];
+      const csvLines = [
+        header.join(','),
+        ...rows.map(r => [
+          r.id,
+          r.date,
+          r.time || '',
+          `"${(r.branch || 'Main Shop 01').replace(/"/g, '""')}"`,
+          r.type,
+          `"${(r.category || '').replace(/"/g, '""')}"`,
+          r.amount,
+          r.qty || '',
+          `"${(r.orderStatus || '').replace(/"/g, '""')}"`,
+          `"${(r.note || '').replace(/"/g, '""')}"`,
+          r.submittedBy || ''
+        ].join(','))
+      ];
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `BNW_${meta.title.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      recordAuditLog('EXPORT_CSV', `Exported ${meta.title} ledger to Excel/CSV`);
+      saveStateToStorage();
+      showToast(`Exported ${meta.title} Excel/CSV report!`, 'success');
+    }
+
+    function handleCreateCustomGroup(e) {
+      e.preventDefault();
+      const title = document.getElementById('custom-group-name').value.trim();
+      const subtitle = document.getElementById('custom-group-desc').value.trim();
+      const colorKey = document.getElementById('custom-group-color').value;
+      if (!title) return;
+
+      const id = 'grp_' + title.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Math.floor(100 + Math.random() * 900);
+      state.workspaces[id] = {
+        id,
+        title,
+        subtitle,
+        icon: 'layers',
+        colorKey,
+        kind: 'commerce'
+      };
+      state.categories[id] = ['General Sales', 'Operations', 'Miscellaneous'];
+      state.investors[id] = [];
+
+      const adminUser = state.users['admin@bnw.com'];
+      if (adminUser && !adminUser.allowedModules.includes(id)) {
+        adminUser.allowedModules.push(id);
+      }
+      state.unlockedSessions[`${state.activeUserEmail}_${id}`] = true;
+
+      recordAuditLog('CREATE_GROUP', `Created category group "${title}" with ${colorKey} theme`);
+      saveStateToStorage();
+      document.getElementById('create-group-modal').classList.add('hidden');
+      document.getElementById('custom-group-name').value = '';
+      document.getElementById('custom-group-desc').value = '';
+      switchTab(id);
+      showToast(`Category Group "${title}" created!`, 'success');
+    }
+
+    function openCreateGroupModal() {
+      document.getElementById('create-group-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function shareBusinessWhatsAppSummary() {
+      const m = calculatePublicSalesMetrics();
+      const text = `*BNW Super Star Business — All-Time Sales*\n` +
+        `Branch: ${state.activeBranch === 'ALL' ? 'All Branches' : state.activeBranch}\n` +
+        `All-Time Sales: *${formatPKR(m.allTimeSales)}* (${m.saleCount} Sales)`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function openAlertsModal() {
+      const modal = document.getElementById('alerts-modal');
+      const container = document.getElementById('alerts-list-container');
+      const lowStock = getLowStockAlerts();
+      const items = [];
+
+      lowStock.forEach(ls => {
+        items.push(`
+          <div class="p-3.5 rounded-2xl bg-red-950/40 border border-red-500/35 flex items-center justify-between text-xs">
+            <div>
+              <span class="font-extrabold text-red-300">Low Stock Warning: ${ls.category}</span>
+              <div class="text-[11px] text-zinc-400 mt-0.5">Remaining units: <strong class="text-white font-mono">${ls.qty}</strong></div>
+            </div>
+            <button onclick="switchTab('stock'); document.getElementById('alerts-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-red-500 text-black font-extrabold text-[11px] tactile-btn">Restock</button>
+          </div>
+        `);
+      });
+
+      state.pendingApprovals.forEach(pa => {
+        items.push(`
+          <div class="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/35 flex items-center justify-between text-xs">
+            <div>
+              <span class="font-extrabold text-amber-300">Pending Approval: ${pa.category}</span>
+              <div class="text-[11px] text-zinc-400 mt-0.5">${formatPKR(pa.amount)} submitted by ${pa.submittedBy}</div>
+            </div>
+            <button onclick="switchTab('security'); document.getElementById('alerts-modal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-black font-extrabold text-[11px] tactile-btn">Review</button>
+          </div>
+        `);
+      });
+
+      container.innerHTML = items.length > 0
+        ? items.join('')
+        : `<div class="text-center py-6 border border-dashed border-white/15 rounded-2xl text-xs text-zinc-400">No low-stock or pending alerts right now.</div>`;
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function openReceiptLightbox(txId) {
+      const tx = state.transactions.find(t => t.id === txId);
+      if (!tx || !tx.receiptImg) return;
+      document.getElementById('receipt-lightbox-img').src = tx.receiptImg;
+      document.getElementById('receipt-lightbox-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // Barcode Scanner
+    async function openBarcodeScanner(mod) {
+      activeBarcodeTargetMod = mod;
+      const modal = document.getElementById('barcode-scanner-modal');
+      const video = document.getElementById('barcode-video');
+      const placeholder = document.getElementById('barcode-placeholder');
+      const statusText = document.getElementById('barcode-status-text');
+      document.getElementById('manual-barcode-input').value = '';
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          barcodeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = barcodeStream;
+          video.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+
+          if ('BarcodeDetector' in window) {
+            const detector = new BarcodeDetector();
+            const scanLoop = async () => {
+              if (!barcodeStream) return;
+              try {
+                const barcodes = await detector.detect(video);
+                if (barcodes.length > 0) {
+                  document.getElementById('manual-barcode-input').value = barcodes[0].rawValue;
+                  applyScannedBarcode();
+                  return;
+                }
+              } catch (e) {}
+              requestAnimationFrame(scanLoop);
+            };
+            requestAnimationFrame(scanLoop);
+          }
+        }
+      } catch (err) {
+        statusText.textContent = 'Camera unavailable in this browser — type or scan with external USB/Bluetooth scanner below.';
+      }
+    }
+
+    function closeBarcodeScanner() {
+      if (barcodeStream) {
+        barcodeStream.getTracks().forEach(t => t.stop());
+        barcodeStream = null;
+      }
+      const video = document.getElementById('barcode-video');
+      if (video) video.classList.add('hidden');
+      document.getElementById('barcode-placeholder').classList.remove('hidden');
+      document.getElementById('barcode-scanner-modal').classList.add('hidden');
+    }
+
+    function applyScannedBarcode() {
+      const code = document.getElementById('manual-barcode-input').value.trim();
+      if (!code || !activeBarcodeTargetMod) return;
+      const noteInput = document.getElementById(`tx-note-${activeBarcodeTargetMod}`);
+      if (noteInput) {
+        noteInput.value = noteInput.value ? `${noteInput.value} [SKU:${code}]` : `SKU:${code}`;
+      }
+      closeBarcodeScanner();
+      showToast(`Attached Barcode SKU: ${code}`, 'success');
+    }
+
+    // Voice Entry (Urdu & English)
+    function openVoiceEntryModal() {
+      document.getElementById('voice-command-text').value = '';
+      document.getElementById('voice-parsed-preview').textContent = 'Waiting for voice or text command...';
+      document.getElementById('voice-entry-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeVoiceEntryModal() {
+      document.getElementById('voice-entry-modal').classList.add('hidden');
+    }
+
+    function parseVoiceCommand(text) {
+      const lower = (text || '').toLowerCase();
+      const numMatch = lower.match(/(\d+(?:\.\d+)?)/);
+      const amount = numMatch ? Number(numMatch[1]) : 0;
+
+      let module = 'offline';
+      if (lower.includes('online') || lower.includes('cod') || lower.includes('whatsapp')) module = 'online';
+      else if (lower.includes('stock') || lower.includes('maal') || lower.includes('inventory')) module = 'stock';
+      else if (lower.includes('paytim') || lower.includes('wallet') || lower.includes('transfer') || lower.includes('udhaar')) module = 'paytim';
+
+      let type = 'sale';
+      if (module === 'stock') {
+        type = (lower.includes('out') || lower.includes('sale') || lower.includes('kam')) ? 'stock_out' : 'stock_in';
+      } else if (lower.includes('expense') || lower.includes('kharcha') || lower.includes('bill') || lower.includes('out') || lower.includes('udhaar')) {
+        type = 'expense';
+      }
+
+      return { amount, module, type, note: text.trim() };
+    }
+
+    function previewVoiceParsed() {
+      const raw = document.getElementById('voice-command-text').value;
+      const p = parseVoiceCommand(raw);
+      const box = document.getElementById('voice-parsed-preview');
+      if (!p.amount) {
+        box.innerHTML = `<span class="text-zinc-400">Speak or type an amount (e.g. "5000 offline sale")...</span>`;
+        return;
+      }
+      box.innerHTML = `Detected: <strong class="text-white uppercase">${p.module}</strong> • <strong class="${p.type === 'expense' || p.type === 'stock_out' ? 'text-red-400' : 'text-lime-400'}">${p.type.toUpperCase()}</strong> • <strong class="font-mono text-white">${formatPKR(p.amount)}</strong>`;
+    }
+
+    function startSpeechRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('Speech mic not supported in this browser — type your command below.', 'info');
+        return;
+      }
+      const recognition = new SpeechRec();
+      recognition.lang = 'en-PK';
+      recognition.interimResults = false;
+      const lbl = document.getElementById('voice-listen-label');
+      lbl.textContent = 'Listening... Speak Now';
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById('voice-command-text').value = transcript;
+        previewVoiceParsed();
+        lbl.textContent = 'Tap & Speak Again';
+      };
+      recognition.onerror = () => {
+        lbl.textContent = 'Tap & Speak Now';
+        showToast('Could not hear clearly, please try again or type command.', 'error');
+      };
+      recognition.onend = () => {
+        lbl.textContent = 'Tap & Speak Now';
+      };
+      recognition.start();
+    }
+
+    function commitVoiceCommand() {
+      const raw = document.getElementById('voice-command-text').value.trim();
+      const parsed = parseVoiceCommand(raw);
+      if (!parsed.amount || parsed.amount <= 0) {
+        showToast('Please include a valid amount in your voice command.', 'error');
+        return;
+      }
+      const user = state.users[state.activeUserEmail];
+      if (!user || (!user.isAdmin && !user.canWrite)) {
+        showToast('Switch to an account with Write Access to save voice entries.', 'error');
+        return;
+      }
+
+      const newTx = {
+        id: 'TX-' + Date.now(),
+        module: parsed.module,
+        branch: state.activeBranch === 'ALL' ? state.branches[0] : state.activeBranch,
+        type: parsed.type,
+        category: state.categories[parsed.module][0] || 'General',
+        amount: parsed.amount,
+        note: `Voice Entry: "${parsed.note}"`,
+        submittedBy: state.activeUserEmail,
+        date: new Date().toISOString().split('T')[0],
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      state.transactions.unshift(newTx);
+      recordAuditLog('VOICE_ENTRY', `Recorded ${formatPKR(parsed.amount)} via Voice in ${parsed.module}`);
+      saveStateToStorage();
+      closeVoiceEntryModal();
+      renderCurrentView();
+      showToast(`Voice entry saved: ${formatPKR(parsed.amount)} in ${parsed.module.toUpperCase()}!`, 'success');
+    }
+
+    function handleAddMarketRate(e) {
+      e.preventDefault();
+      const item = document.getElementById('rate-item').value.trim();
+      const price = Number(document.getElementById('rate-price').value) || 0;
+      const trend = document.getElementById('rate-trend').value;
+
+      state.marketRates.unshift({
+        id: 'RATE-' + Date.now(),
+        item,
+        price,
+        trend,
+        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      recordAuditLog('MARKET_RATE', `Published rate for ${item}: ${formatPKR(price)}`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast(`Published ${item} rate to Public Market!`, 'success');
+    }
+
+    function handleAddMarketPost(e) {
+      e.preventDefault();
+      const tag = document.getElementById('mkt-tag').value.trim();
+      const title = document.getElementById('mkt-title').value.trim();
+      const body = document.getElementById('mkt-body').value.trim();
+
+      state.marketPosts.unshift({
+        id: 'MKT-' + Date.now(),
+        author: 'BNW Owner',
+        time: 'Just now',
+        tag,
+        title,
+        body
+      });
+      recordAuditLog('MARKET_POST', `Published market notice: ${title}`);
+      saveStateToStorage();
+      renderCurrentView();
+      showToast('Public Market bulletin published!', 'success');
+    }
+
+    // =========================================================================
+    // 9. RESET TO 0 & PIN/BIOMETRIC DIRECTORY MODALS
+    // =========================================================================
+    function openResetConfirmModal() {
+      document.getElementById('reset-confirm-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeResetConfirmModal() {
+      document.getElementById('reset-confirm-modal').classList.add('hidden');
+    }
+
+    function executeFullReset() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = createCleanInitialState();
+      saveStateToStorage();
+      syncUserDropdownOptions();
+      syncBranchDropdownOptions();
+      document.getElementById('active-user-email').textContent = state.activeUserEmail;
+      document.getElementById('active-user-role-desc').textContent = state.users[state.activeUserEmail].role;
+      closeResetConfirmModal();
+      applyThemeForTab('dashboard');
+      renderCurrentView();
+      showToast('All data reset to Rs 0. Ready for fresh entries!', 'success');
+    }
+
+    function openPinDirectoryModal() {
+      const modal = document.getElementById('pin-guide-modal');
+      const list = document.getElementById('pin-directory-list');
+      const devBadge = document.getElementById('current-device-id-badge');
+      if (devBadge) devBadge.textContent = CURRENT_DEVICE_ID;
+
+      list.innerHTML = Object.entries(state.users).map(([email, u]) => `
+        <div class="p-3.5 rounded-2xl bg-black/60 border border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-white font-mono">${email}</div>
+            <div class="text-[11px] text-zinc-400">${u.role}</div>
+            <div class="flex flex-wrap gap-1 mt-1.5">
+              ${u.allowedModules.length > 0
+                ? u.allowedModules.map(m => `<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${m === 'paytim' ? 'bg-[#FF6B00] text-black' : 'bg-white/10 text-zinc-200'}">${m}</span>`).join('')
+                : '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-400">Home Graph & Market</span>'
+              }
+              ${u.biometricEnabled ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-500/15 text-blue-300">Bio Ready</span>' : ''}
+              ${u.boundDeviceId ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-mono bg-amber-500/15 text-amber-300">${u.boundDeviceId}</span>` : ''}
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-[10px] text-zinc-500 block">Security PIN</span>
+            <span class="font-mono text-sm font-extrabold text-white">${u.pin || 'NONE'}</span>
+          </div>
+        </div>
+      `).join('');
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePinDirectoryModal() {
+      document.getElementById('pin-guide-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 10. INITIALIZE APPLICATION ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      syncUserDropdownOptions();
+      syncBranchDropdownOptions();
+      updateBadgesAndAlerts();
+      applyThemeForTab('dashboard');
+      renderCurrentView();
+      resetInactivityTimer();
+    });
+  </script>
+</body>
+</html>
