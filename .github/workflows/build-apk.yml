@@ -96,14 +96,13 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
 
-      - name: Generate BNW + Super Star App Icon & Configure Manifest
+      - name: Generate BNW + Super Star App Icon & Configure Manifest Safely
         run: |
           set -e
           python3 - << 'PYEOF'
           from pathlib import Path
-          import zlib, struct
+          import zlib, struct, math, re
 
-          # Generate crisp 512x512 PNG icon with dark background, golden star & BNW emblem
           W, H = 512, 512
           pixels = bytearray(W * H * 4)
 
@@ -112,21 +111,16 @@ jobs:
                   idx = (y * W + x) * 4
                   pixels[idx:idx+4] = bytes([r, g, b, a])
 
-          # Dark obsidian/black base
           for y in range(H):
               for x in range(W):
                   set_px(x, y, 10, 10, 14, 255)
 
-          # Rounded border frame (amber/gold super star accent)
           pad = 24
           for y in range(pad, H - pad):
               for x in range(pad, W - pad):
-                  on_border = (x < pad + 10 or x >= W - pad - 10 or y < pad + 10 or y >= H - pad - 10)
-                  if on_border:
+                  if x < pad + 10 or x >= W - pad - 10 or y < pad + 10 or y >= H - pad - 10:
                       set_px(x, y, 255, 193, 7, 255)
 
-          # Draw 5-pointed Super Star near top-center (cx=256, cy=145)
-          import math
           cx, cy = 256.0, 142.0
           r_outer, r_inner = 68.0, 28.0
           star_pts = []
@@ -152,35 +146,10 @@ jobs:
                   if point_in_poly(x + 0.5, y + 0.5, star_pts):
                       set_px(x, y, 255, 204, 0, 255)
 
-          # Simple bold 5x7 bitmap font for B, N, W
           font5x7 = {
-              'B': [
-                  "11110",
-                  "10001",
-                  "10001",
-                  "11110",
-                  "10001",
-                  "10001",
-                  "11110",
-              ],
-              'N': [
-                  "10001",
-                  "11001",
-                  "10101",
-                  "10011",
-                  "10001",
-                  "10001",
-                  "10001",
-              ],
-              'W': [
-                  "10001",
-                  "10001",
-                  "10001",
-                  "10101",
-                  "10101",
-                  "11011",
-                  "10001",
-              ],
+              'B': ["11110","10001","10001","11110","10001","10001","11110"],
+              'N': ["10001","11001","10101","10011","10001","10001","10001"],
+              'W': ["10001","10001","10001","10101","10101","11011","10001"],
           }
 
           scale = 12
@@ -217,20 +186,18 @@ jobs:
           res_dir = Path("android/app/src/main/res")
           for d in res_dir.glob("mipmap*"):
               if d.is_dir():
-                  (d / "ic_launcher.png").write_bytes(png_bytes)
-                  (d / "ic_launcher_round.png").write_bytes(png_bytes)
-                  (d / "ic_launcher_foreground.png").write_bytes(png_bytes)
+                  for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                      target = d / fname
+                      if target.exists():
+                          target.write_bytes(png_bytes)
 
-          # Set app name in strings.xml
           strings_path = res_dir / "values" / "strings.xml"
           if strings_path.exists():
               s_txt = strings_path.read_text(encoding="utf-8")
-              import re
               s_txt = re.sub(r'(<string name="app_name">)[^<]*(</string>)', r'\g<1>BNW Super Star Business\2', s_txt)
               s_txt = re.sub(r'(<string name="title_activity_main">)[^<]*(</string>)', r'\g<1>BNW Super Star Business\2', s_txt)
               strings_path.write_text(s_txt, encoding="utf-8")
 
-          # Update AndroidManifest.xml with permissions & cleartext
           manifest_path = Path("android/app/src/main/AndroidManifest.xml")
           if manifest_path.exists():
               m_txt = manifest_path.read_text(encoding="utf-8")
@@ -240,12 +207,11 @@ jobs:
                   '<uses-permission android:name="android.permission.CAMERA" />',
                   '<uses-permission android:name="android.permission.RECORD_AUDIO" />'
               ]
-              for p in perms:
-                  p_name = p.split('"')[1]
-                  if p_name not in m_txt:
-                      m_txt = m_txt.replace("<application", p + "\n\n    <application", 1)
-              if 'android:usesCleartextTraffic' not in m_txt:
-                  m_txt = m_txt.replace('<application', '<application android:usesCleartextTraffic="true"', 1)
+              missing_perms = [p for p in perms if p.split('"')[1] not in m_txt]
+              if missing_perms and "<application" in m_txt:
+                  m_txt = m_txt.replace("<application", "\n    ".join(missing_perms) + "\n\n    <application", 1)
+              if "android:usesCleartextTraffic" not in m_txt and "<application" in m_txt:
+                  m_txt = m_txt.replace("<application", '<application android:usesCleartextTraffic="true"', 1)
               manifest_path.write_text(m_txt, encoding="utf-8")
           PYEOF
 
@@ -255,7 +221,7 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload BNW Super Star Business APK Artifact
         uses: actions/upload-artifact@v4
